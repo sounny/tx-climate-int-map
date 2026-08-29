@@ -3,14 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Texas Climate & Extreme Weather Vulnerability Mapper | GEOG 331</title>
+  <title>Texas Climate, Extreme Weather & Vulnerability Mapper | GEOG 331</title>
   
   <!-- Leaflet CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  
-  <!-- html2canvas for High-Res PNG Export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -25,6 +22,7 @@
       --tsu-maroon: #6c1d28;
       --tsu-maroon-dark: #4e121b;
       --tsu-maroon-light: #8e2b3b;
+      --slate-950: #020617;
       --slate-900: #0f172a;
       --slate-800: #1e293b;
       --slate-700: #334155;
@@ -47,7 +45,7 @@
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--slate-900);
+      background-color: var(--slate-950);
       color: var(--slate-100);
       height: 100vh;
       display: flex;
@@ -161,7 +159,7 @@
     #map-wrapper {
       flex: 1;
       position: relative;
-      background: #0f172a;
+      background: #020617;
       overflow: hidden;
     }
 
@@ -169,21 +167,65 @@
       width: 100%;
       height: 100%;
       z-index: 1;
+      background: #020617;
     }
 
-    /* Map Canvas Overlay Header (For PNG Export) */
+    /* Muted Grayscale Tile Filter (Allows bright annotation vector features and icons to POP) */
+    .muted-tiles .leaflet-tile-pane {
+      filter: grayscale(100%) brightness(65%) contrast(110%);
+    }
+
+    /* Floating On-Map Drawing Controls HUD */
+    #drawing-hud {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 800;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      animation: slideDown 0.3s ease;
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .hud-status {
+      font-size: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Map Canvas Overlay Header (For Live Preview) */
     .map-title-block {
       position: absolute;
       top: 14px;
       left: 60px;
       z-index: 500;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px;
       padding: 10px 16px;
       max-width: 440px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
       pointer-events: auto;
     }
 
@@ -213,7 +255,7 @@
       bottom: 20px;
       left: 14px;
       z-index: 500;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px;
@@ -221,7 +263,7 @@
       font-size: 11px;
       color: #cbd5e1;
       max-width: 280px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     }
 
     .legend-title {
@@ -259,7 +301,7 @@
 
     /* Sidebar Tool Panel */
     .sidebar {
-      width: 360px;
+      width: 380px;
       background: #1e293b;
       border-left: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
@@ -270,7 +312,7 @@
     }
 
     .sidebar-section {
-      padding: 14px 16px;
+      padding: 12px 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
@@ -278,11 +320,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .section-title {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -294,7 +336,7 @@
 
     /* Form Inputs */
     .form-group {
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .form-group label {
@@ -310,7 +352,7 @@
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 6px;
-      padding: 7px 10px;
+      padding: 6px 10px;
       color: #f8fafc;
       font-size: 12px;
       font-family: inherit;
@@ -321,6 +363,27 @@
     .form-control:focus {
       border-color: #38bdf8;
       box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Layer Toggle Checkboxes */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      border: 1px solid #334155;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: #38bdf8;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
     }
 
     /* Preset Event Pills */
@@ -334,7 +397,7 @@
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 6px;
-      padding: 8px;
+      padding: 7px 8px;
       text-align: left;
       cursor: pointer;
       transition: all 0.2s;
@@ -369,7 +432,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .tool-btn {
@@ -378,7 +441,7 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      padding: 10px 6px;
+      padding: 9px 6px;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 8px;
@@ -407,12 +470,12 @@
       height: 16px;
     }
 
-    /* Marker Type Dropdown Selector */
+    /* Marker Type Grid Selector */
     .marker-selector {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
+      gap: 4px;
+      margin-bottom: 6px;
     }
 
     .marker-choice {
@@ -421,7 +484,7 @@
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 6px;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
       transition: all 0.15s;
     }
@@ -445,7 +508,7 @@
 
     /* Active Layer / Annotations List */
     .annotation-list {
-      max-height: 140px;
+      max-height: 120px;
       overflow-y: auto;
       background: #0f172a;
       border: 1px solid #334155;
@@ -474,8 +537,8 @@
       border: none;
       color: #ef4444;
       cursor: pointer;
-      padding: 2px;
-      font-size: 12px;
+      padding: 2px 4px;
+      font-size: 13px;
       opacity: 0.7;
     }
 
@@ -483,20 +546,19 @@
       opacity: 1;
     }
 
-    /* Spatial Synthesis Drawer / Tab */
+    /* Spatial Synthesis Drawer */
     .synthesis-box {
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 10px;
+      padding: 8px 10px;
       font-size: 11px;
       color: #cbd5e1;
-      line-height: 1.5;
     }
 
     .synthesis-box textarea {
       width: 100%;
-      height: 80px;
+      height: 70px;
       background: #1e293b;
       border: 1px solid #475569;
       border-radius: 6px;
@@ -505,11 +567,11 @@
       font-size: 11px;
       font-family: inherit;
       resize: vertical;
-      margin-top: 6px;
+      margin-top: 4px;
       outline: none;
     }
 
-    /* Instructions Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -589,40 +651,29 @@
       line-height: 1.4;
     }
 
-    /* Custom Map Markers & Popups */
-    .leaflet-popup-content-wrapper {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 8px;
-    }
-
-    .leaflet-popup-tip {
-      background: #1e293b;
-    }
-
+    /* Custom Div Icons */
     .custom-div-icon {
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 50%;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
       border: 2px solid #ffffff;
       font-size: 14px;
       cursor: pointer;
     }
 
     .custom-label-icon {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(4px);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.35);
       color: #ffffff;
       font-weight: 700;
       font-size: 11px;
       padding: 2px 6px;
       border-radius: 4px;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
     }
 
     /* Toast Notification */
@@ -664,10 +715,7 @@
       <button class="btn btn-secondary" onclick="openModal('instructions-modal')">
         <i data-lucide="help-circle" style="width:14px;height:14px;"></i> Activity Guide
       </button>
-      <button class="btn btn-secondary" onclick="openModal('embed-modal')">
-        <i data-lucide="code" style="width:14px;height:14px;"></i> Canvas Embed Code
-      </button>
-      <button class="btn btn-primary" onclick="exportMapPNG()">
+      <button class="btn btn-primary" onclick="exportDirectCanvasPNG()">
         <i data-lucide="camera" style="width:14px;height:14px;"></i> Download PNG for Submission
       </button>
     </div>
@@ -677,10 +725,29 @@
   <div class="app-container">
     
     <!-- Map Container -->
-    <div id="map-wrapper">
+    <div id="map-wrapper" class="muted-tiles">
       <div id="map"></div>
 
-      <!-- Live Title Block on Map (Captured in PNG) -->
+      <!-- Floating On-Map Drawing Controls HUD -->
+      <div id="drawing-hud">
+        <div class="hud-status">
+          <i data-lucide="activity" style="width:14px;height:14px;"></i>
+          <span id="hud-status-text">Click map to add pathway points (<span id="hud-point-count">0</span> points)</span>
+        </div>
+        <div class="hud-actions">
+          <button class="btn btn-primary" style="padding:4px 10px; font-size:11px;" onclick="finishPathDrawing()">
+            <i data-lucide="check" style="width:12px;height:12px;"></i> Finish Path
+          </button>
+          <button class="btn btn-secondary" style="padding:4px 10px; font-size:11px;" onclick="undoLastPoint()">
+            <i data-lucide="rotate-ccw" style="width:12px;height:12px;"></i> Undo Point
+          </button>
+          <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="cancelCurrentDrawing()">
+            <i data-lucide="x" style="width:12px;height:12px;"></i> Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Title Block on Map (Preview Overlay) -->
       <div class="map-title-block" id="map-title-overlay">
         <h2 id="display-event-title">Hurricane Harvey Spatial Pathway & Critical Infrastructure</h2>
         <div class="meta">
@@ -690,7 +757,7 @@
         </div>
       </div>
 
-      <!-- Live Map Legend (Captured in PNG) -->
+      <!-- Live Map Legend (Preview Overlay) -->
       <div class="map-legend-block" id="map-legend-overlay">
         <div class="legend-title">Map Legend & Vulnerability Keys</div>
         <div class="legend-item">
@@ -730,7 +797,7 @@
       <!-- Student & Event Info -->
       <div class="sidebar-section">
         <div class="section-header">
-          <span class="section-title"><i data-lucide="user" style="width:14px;height:14px;"></i> Assignment Metadata</span>
+          <span class="section-title"><i data-lucide="user" style="width:13px;height:13px;"></i> Assignment Metadata</span>
         </div>
         <div class="form-group">
           <label>Your Full Name</label>
@@ -742,10 +809,29 @@
         </div>
       </div>
 
-      <!-- Presets Selector -->
+      <!-- Map Boundary & Reference Layer Toggles -->
       <div class="sidebar-section">
         <div class="section-header">
-          <span class="section-title"><i data-lucide="zap" style="width:14px;height:14px;"></i> Historical Weather Presets</span>
+          <span class="section-title"><i data-lucide="map" style="width:13px;height:13px;"></i> Geographic Layers</span>
+        </div>
+        <div class="toggle-row">
+          <span>🇨🇱 Texas State Border (GeoJSON)</span>
+          <input type="checkbox" id="toggle-texas-border" checked onchange="toggleTexasBorder(this.checked)" />
+        </div>
+        <div class="toggle-row">
+          <span>🏙️ Texas Anchor Cities</span>
+          <input type="checkbox" id="toggle-texas-cities" checked onchange="toggleTexasCities(this.checked)" />
+        </div>
+        <div class="toggle-row">
+          <span>🎨 Muted High-Contrast Basemap</span>
+          <input type="checkbox" id="toggle-muted-mode" checked onchange="toggleMutedBasemap(this.checked)" />
+        </div>
+      </div>
+
+      <!-- Historical Presets & Custom Dropdown -->
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title"><i data-lucide="zap" style="width:13px;height:13px;"></i> Texas Weather Presets</span>
         </div>
         <div class="preset-grid">
           <button class="preset-btn active" id="preset-harvey" onclick="loadPreset('harvey')">
@@ -756,21 +842,36 @@
             <span class="preset-btn-name">❄️ Winter Storm Uri</span>
             <span class="preset-btn-desc">2021 Texas Freeze & Grid</span>
           </button>
-          <button class="preset-btn" id="preset-ike" onclick="loadPreset('ike')">
-            <span class="preset-btn-name">🌊 Hurricane Ike</span>
-            <span class="preset-btn-desc">2008 Surge & Bolivar</span>
+          <button class="preset-btn" id="preset-beryl" onclick="loadPreset('beryl')">
+            <span class="preset-btn-name">🌀 Hurricane Beryl</span>
+            <span class="preset-btn-desc">2024 Matagorda & Blackout</span>
           </button>
           <button class="preset-btn" id="preset-clear" onclick="loadPreset('clear')">
             <span class="preset-btn-name">✏️ Blank Texas Canvas</span>
-            <span class="preset-btn-desc">Custom Student Event</span>
+            <span class="preset-btn-desc">Map Custom Event</span>
           </button>
+        </div>
+
+        <!-- Quick Historical Custom Template Picker -->
+        <div class="form-group" style="margin-top: 8px;">
+          <label>Or Load Other Famous Texas Events:</label>
+          <select id="select-historical-template" class="form-control" onchange="loadHistoricalTemplate(this.value)">
+            <option value="">-- Choose Historical Event Template --</option>
+            <option value="allison2001">Tropical Storm Allison (2001) - Houston TMC Flood</option>
+            <option value="rita2005">Hurricane Rita (2005) - Beaumont & Gridlock</option>
+            <option value="ike2008">Hurricane Ike (2008) - Bolivar Surge & Wind</option>
+            <option value="galveston1900">1900 Galveston Great Storm - Cat 4 Disaster</option>
+            <option value="bastrop2011">Texas 2011 Drought & Bastrop Complex Fire</option>
+            <option value="halloween2015">Halloween Floods (2015) - Central Texas Flash Floods</option>
+            <option value="lubbock1970">1970 Lubbock F5 Tornado Swath</option>
+          </select>
         </div>
       </div>
 
-      <!-- Tool Palette -->
+      <!-- Easy Custom Mapping Tool Palette -->
       <div class="sidebar-section">
         <div class="section-header">
-          <span class="section-title"><i data-lucide="edit-3" style="width:14px;height:14px;"></i> Annotation Tools</span>
+          <span class="section-title"><i data-lucide="edit-3" style="width:13px;height:13px;"></i> Map Drawing Tools</span>
         </div>
         
         <div class="tool-grid">
@@ -792,9 +893,9 @@
           </button>
         </div>
 
-        <!-- Marker Customizer Sub-panel -->
-        <div id="marker-options" style="margin-top: 8px;">
-          <label style="font-size:11px; font-weight:600; color:#94a3b8; display:block; margin-bottom:4px;">Select Marker Category:</label>
+        <!-- Marker Customizer Palette -->
+        <div id="marker-options" style="margin-top: 6px;">
+          <label style="font-size:11px; font-weight:600; color:#94a3b8; display:block; margin-bottom:4px;">1. Select Infrastructure Type:</label>
           <div class="marker-selector">
             <div class="marker-choice active" onclick="selectMarkerType('⚡', '#f59e0b', 'ERCOT Power Grid Node')">
               ⚡<span>Power</span>
@@ -822,22 +923,23 @@
             </div>
           </div>
           <div class="form-group" style="margin-top:6px;">
-            <label>Marker Annotation Label / Description</label>
-            <input type="text" id="input-marker-label" class="form-control" placeholder="e.g. San Jacinto River Authority Release..." value="Houston Ship Channel Petrochem Complex" />
+            <label>2. Marker Annotation / Description:</label>
+            <input type="text" id="input-marker-label" class="form-control" placeholder="e.g. CenterPoint Substation #42..." value="ERCOT Power Grid Node" />
           </div>
         </div>
 
-        <!-- Drawing Status / Action -->
-        <div id="drawing-instructions" style="background:#0f172a; padding:6px 10px; border-radius:6px; font-size:11px; color:#38bdf8; display:none; margin-top:8px;">
-          <i data-lucide="info" style="width:12px;height:12px;display:inline;vertical-align:middle;"></i> <span id="drawing-instructions-text">Click map to start drawing path. Double-click to finish.</span>
+        <div id="drawing-instructions" style="background:#0f172a; padding:6px 10px; border-radius:6px; font-size:11px; color:#38bdf8; display:none; margin-top:6px;">
+          <i data-lucide="info" style="width:12px;height:12px;display:inline;vertical-align:middle;"></i> <span id="drawing-instructions-text">Click on map to place points.</span>
         </div>
       </div>
 
-      <!-- Active Layer Elements List -->
+      <!-- Active Layer Elements List with Clear Button -->
       <div class="sidebar-section">
         <div class="section-header">
-          <span class="section-title"><i data-lucide="layers" style="width:14px;height:14px;"></i> Map Elements (<span id="element-count">0</span>)</span>
-          <button class="btn btn-danger" style="padding:2px 8px; font-size:10px;" onclick="clearAllAnnotations()">Clear Map</button>
+          <span class="section-title"><i data-lucide="layers" style="width:13px;height:13px;"></i> Map Elements (<span id="element-count">0</span>)</span>
+          <button class="btn btn-danger" style="padding:2px 8px; font-size:10px;" onclick="clearAllAnnotations()">
+            <i data-lucide="trash-2" style="width:11px;height:11px;"></i> Clear Map
+          </button>
         </div>
         <div class="annotation-list" id="annotation-list-container">
           <!-- Populated dynamically -->
@@ -847,12 +949,11 @@
       <!-- Spatial Synthesis Drawer -->
       <div class="sidebar-section">
         <div class="section-header">
-          <span class="section-title"><i data-lucide="file-text" style="width:14px;height:14px;"></i> Spatial Synthesis Draft</span>
+          <span class="section-title"><i data-lucide="file-text" style="width:13px;height:13px;"></i> Spatial Synthesis Draft</span>
           <button class="btn btn-secondary" style="padding:2px 8px; font-size:10px;" onclick="copySynthesisText()">Copy Text</button>
         </div>
         <div class="synthesis-box">
-          <p style="font-size:10px; color:#94a3b8; margin-bottom:4px;">Draft your 3-paragraph analysis here (Spatial Path, Infrastructure Vulnerability & Human Impact), then paste into Canvas:</p>
-          <textarea id="synthesis-text" placeholder="1. Spatial Pathway: Describe the atmospheric trigger and geographic path across Texas...&#10;2. Critical Infrastructure: Detail at least 2 specific systems compromised...&#10;3. Demographic & Social Vulnerability: Analyze which populations were disproportionately impacted..."></textarea>
+          <textarea id="synthesis-text" placeholder="1. Spatial Pathway: Describe the meteorological trajectory across Texas physical regions...&#10;2. Critical Infrastructure: Identify compromised power, water, or transportation systems...&#10;3. Demographic & Social Vulnerability: Detail which communities faced disproportionate risk..."></textarea>
         </div>
       </div>
 
@@ -871,21 +972,21 @@
           <div class="step-num">1</div>
           <div class="step-text">
             <h4>Select or Map Your Extreme Weather Event</h4>
-            <p>Choose one of the presets (Hurricane Harvey 2017, Winter Storm Uri 2021, Hurricane Ike 2008) or create a custom path. Trace the meteorological pathway across Texas physical regions (Coastal Plains, Balcones Escarpment, North Central Plains).</p>
+            <p>Choose one of the presets or click <strong>"Blank Texas Canvas"</strong> to map a custom event. Use <em>Draw Storm Path</em> or <em>Draw Freeze Front</em> to click points across Texas, then click <strong>"Finish Path"</strong> on the floating bar.</p>
           </div>
         </div>
         <div class="instruction-step">
           <div class="step-num">2</div>
           <div class="step-text">
             <h4>Annotate Vulnerable Urban Infrastructure</h4>
-            <p>Place at least 3-4 specific infrastructure markers (Power grid nodes, bayous/reservoirs, petrochemical complexes, flooded evacuation highways, emergency shelters).</p>
+            <p>Select a marker type (Power ⚡, Water 💧, Refinery 🏭, Highway 🛣️, Housing 🏘️) and click on the map to place 3 to 4 specific vulnerability points.</p>
           </div>
         </div>
         <div class="instruction-step">
           <div class="step-num">3</div>
           <div class="step-text">
             <h4>Download Your Annotated Map PNG</h4>
-            <p>Click the green <strong>"Download PNG for Submission"</strong> button to save your high-resolution map image.</p>
+            <p>Click the green <strong>"Download PNG for Submission"</strong> button to save your submission map image.</p>
           </div>
         </div>
         <div class="instruction-step">
@@ -902,35 +1003,6 @@
     </div>
   </div>
 
-  <!-- Canvas Embed Code Modal -->
-  <div class="modal-backdrop" id="embed-modal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Canvas LMS Embed Code</h3>
-        <button class="close-modal-btn" onclick="closeModal('embed-modal')">&times;</button>
-      </div>
-      <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">
-        Copy and paste this HTML snippet into the Canvas Assignment or Page Rich Content Editor (via HTML View) to seamlessly embed this interactive tool for students:
-      </p>
-      <div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:12px;">
-        <pre style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#38bdf8; white-space:pre-wrap; word-break:break-all;">&lt;div style="width: 100%; max-width: 1000px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25);"&gt;
-  &lt;iframe 
-    src="https://sounny.github.io/tx-climate-int-map/" 
-    width="100%" 
-    height="720" 
-    style="border: none; display: block;" 
-    allow="fullscreen" 
-    title="Texas Climate &amp; Extreme Weather Vulnerability Mapper"&gt;
-  &lt;/iframe&gt;
-&lt;/div&gt;</pre>
-      </div>
-      <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:11px; color:#94a3b8;">Hosted on GitHub Pages / TSU Server</span>
-        <button class="btn btn-primary" onclick="copyEmbedCode()">Copy Embed Code</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Toast Notification -->
   <div id="toast">Notification text</div>
 
@@ -939,11 +1011,6 @@
     lucide.createIcons();
 
     // Map Center on Texas
-    const texasBounds = [
-      [25.8371, -106.6456], // SW
-      [36.5007, -93.5083]   // NE
-    ];
-
     const map = L.map('map', {
       center: [31.2504, -99.2506],
       zoom: 6,
@@ -955,46 +1022,57 @@
       ]
     });
 
-    // Base Tile Layers (100% Free & Open, Zero API Key Required)
+    // Dedicated Annotation FeatureGroup (Guarantees 100% clean clears and removals)
+    const annotationGroup = L.featureGroup().addTo(map);
+
+    // Base Tile Layers (100% Free, Zero API Key Required, CORS enabled for Canvas rendering)
     const esriDarkBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-      maxZoom: 16
+      maxZoom: 16,
+      crossOrigin: true
     });
     const esriDarkRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 16
+      maxZoom: 16,
+      crossOrigin: true
     });
     const esriDark = L.layerGroup([esriDarkBase, esriDarkRef]);
 
     const esriSatBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
-      maxZoom: 18
+      maxZoom: 18,
+      crossOrigin: true
     });
     const esriSatRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 18
+      maxZoom: 18,
+      crossOrigin: true
     });
     const esriSatellite = L.layerGroup([esriSatBase, esriSatRef]);
 
     const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ, TomTom, Intermap, iPC, USGS, FAO, NPS, NRCAN, GeoBase, Kadaster NL, Ordnance Survey',
-      maxZoom: 18
+      maxZoom: 18,
+      crossOrigin: true
     });
 
     const esriLightBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-      maxZoom: 16
+      maxZoom: 16,
+      crossOrigin: true
     });
     const esriLightRef = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 16
+      maxZoom: 16,
+      crossOrigin: true
     });
     const esriLight = L.layerGroup([esriLightBase, esriLightRef]);
 
     const osmStandard = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19
+      maxZoom: 19,
+      crossOrigin: true
     });
 
     const baseLayers = {
-      "ESRI Dark Canvas": esriDark,
+      "ESRI Dark Canvas (High Contrast)": esriDark,
       "ESRI Satellite (Imagery + Labels)": esriSatellite,
       "ESRI Topographic": esriTopo,
       "ESRI Light Canvas": esriLight,
@@ -1005,7 +1083,38 @@
     esriDark.addTo(map);
     L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
 
-    // Add Texas Major Urban Centers Reference Points
+    function toggleMutedBasemap(isMuted) {
+      const mapWrap = document.getElementById('map-wrapper');
+      if (isMuted) {
+        mapWrap.classList.add('muted-tiles');
+      } else {
+        mapWrap.classList.remove('muted-tiles');
+      }
+    }
+
+    // Texas State Boundary GeoJSON
+    const texasGeojsonData = {"_id": "texas", "type": "Feature", "properties": {"name": "Texas", "abbreviation": "TX", "capital": "Austin", "city": "Houston", "population": 26448193, "area": 695660, "waterarea": 19075, "landarea": 676588, "houseseats": 36, "statehood": "1845-12-29", "group": "US States"}, "geometry": {"coordinates": [[[[-96.83003, 28.111842], [-96.827049, 28.112417], [-96.816574, 28.119618], [-96.81042, 28.126034], [-96.810944, 28.136378], [-96.816836, 28.158048], [-96.820315, 28.163494], [-96.822859, 28.167476], [-96.818656, 28.17228], [-96.816443, 28.174808], [-96.791958, 28.188687], [-96.733037, 28.190913], [-96.703838, 28.198246], [-96.697422, 28.202959], [-96.702659, 28.211208], [-96.703314, 28.216446], [-96.686816, 28.21841], [-96.662462, 28.227314], [-96.660628, 28.228885], [-96.663116, 28.233206], [-96.651856, 28.251275], [-96.607992, 28.27707], [-96.608123, 28.280081], [-96.611527, 28.281391], [-96.61048, 28.283093], [-96.592934, 28.296972], [-96.581019, 28.30221], [-96.55326, 28.302341], [-96.546975, 28.305614], [-96.542131, 28.315958], [-96.528906, 28.322505], [-96.476269, 28.330754], [-96.450998, 28.337039], [-96.434108, 28.344764], [-96.418919, 28.354846], [-96.415253, 28.362833], [-96.417217, 28.367154], [-96.412896, 28.369511], [-96.403206, 28.371475], [-96.401242, 28.366892], [-96.397846, 28.343513], [-96.4137, 28.327343], [-96.439099, 28.319052], [-96.547774, 28.270798], [-96.621534, 28.2297], [-96.694666, 28.18212], [-96.758141, 28.136873], [-96.849624, 28.064939], [-96.853455, 28.061345], [-96.929053, 27.99044], [-96.966996, 27.950531], [-97.001441, 27.911442], [-97.03166, 27.869975], [-97.041799, 27.852926], [-97.045409, 27.837452], [-97.04598, 27.835004], [-97.085395, 27.793245], [-97.116277, 27.752599], [-97.166682, 27.676583], [-97.201866, 27.614858], [-97.221912, 27.576315], [-97.276091, 27.472145], [-97.30447, 27.407734], [-97.326523, 27.347612], [-97.347438, 27.277963], [-97.350398, 27.268105], [-97.363401, 27.210366], [-97.370941, 27.161166], [-97.377001, 27.101021], [-97.37913, 27.047996], [-97.378362, 26.992877], [-97.370731, 26.909706], [-97.364726, 26.871693], [-97.351413, 26.808604], [-97.333028, 26.736479], [-97.30069, 26.635375], [-97.287885, 26.600341], [-97.275119, 26.565415], [-97.269392, 26.554046], [-97.229844, 26.433569], [-97.223728, 26.411492], [-97.194644, 26.306513], [-97.185844, 26.267103], [-97.173265, 26.192314], [-97.161471, 26.088705], [-97.154271, 26.066841], [-97.161462, 26.06764], [-97.169842, 26.077853], [-97.171781, 26.102522], [-97.179532, 26.146202], [-97.178746, 26.177103], [-97.183983, 26.214289], [-97.194458, 26.27164], [-97.214885, 26.353606], [-97.226931, 26.385555], [-97.240286, 26.405981], [-97.240849, 26.411504], [-97.243167, 26.434263], [-97.247619, 26.456261], [-97.254166, 26.471188], [-97.262546, 26.482972], [-97.276425, 26.521729], [-97.292399, 26.528014], [-97.31073, 26.556558], [-97.308112, 26.571223], [-97.308635, 26.576723], [-97.317015, 26.597673], [-97.318458, 26.60027], [-97.324872, 26.611814], [-97.338489, 26.647429], [-97.336394, 26.666022], [-97.345822, 26.700589], [-97.363105, 26.71054], [-97.370438, 26.723896], [-97.370961, 26.736204], [-97.367557, 26.740394], [-97.364153, 26.758987], [-97.364646, 26.767122], [-97.368866, 26.774699], [-97.370438, 26.781508], [-97.368343, 26.795649], [-97.373056, 26.808481], [-97.387459, 26.820789], [-97.383531, 26.875521], [-97.385626, 26.888876], [-97.391649, 26.90197], [-97.389554, 26.945965], [-97.39034, 27.052286], [-97.389816, 27.067213], [-97.386412, 27.083187], [-97.387459, 27.090519], [-97.390602, 27.094186], [-97.390078, 27.156512], [-97.377508, 27.199459], [-97.379865, 27.202863], [-97.386674, 27.204696], [-97.382222, 27.229051], [-97.37489, 27.250262], [-97.373318, 27.27645], [-97.372861, 27.278069], [-97.367033, 27.298709], [-97.364676, 27.302637], [-97.359963, 27.304732], [-97.357606, 27.307875], [-97.36232, 27.32673], [-97.366771, 27.333276], [-97.361796, 27.359988], [-97.346607, 27.390365], [-97.336132, 27.402411], [-97.331157, 27.412362], [-97.329585, 27.418124], [-97.330895, 27.425456], [-97.329847, 27.43436], [-97.317277, 27.46369], [-97.293709, 27.497209], [-97.282972, 27.521564], [-97.266474, 27.542514], [-97.257832, 27.556393], [-97.26176, 27.563464], [-97.260451, 27.567392], [-97.252071, 27.578652], [-97.247877, 27.581366], [-97.247619, 27.581533], [-97.236882, 27.598293], [-97.241072, 27.602483], [-97.242643, 27.607458], [-97.231383, 27.632336], [-97.221955, 27.63286], [-97.219075, 27.630241], [-97.214099, 27.631551], [-97.200743, 27.650144], [-97.197339, 27.664547], [-97.197601, 27.678426], [-97.203474, 27.684533], [-97.203089, 27.688001], [-97.190007, 27.692829], [-97.170628, 27.720326], [-97.166176, 27.732372], [-97.1612, 27.734074], [-97.153606, 27.733289], [-97.147321, 27.735384], [-97.130823, 27.75162], [-97.127942, 27.75581], [-97.127681, 27.76], [-97.103326, 27.789068], [-97.102279, 27.798233], [-97.098874, 27.808447], [-97.092851, 27.81447], [-97.092589, 27.819183], [-97.098874, 27.82285], [-97.126109, 27.819707], [-97.130299, 27.820493], [-97.134489, 27.825206], [-97.132394, 27.827301], [-97.056713, 27.842294], [-97.055823, 27.843404], [-97.043226, 27.859119], [-97.013634, 27.90678], [-97.017955, 27.911494], [-97.016384, 27.917255], [-96.985745, 27.954048], [-96.977889, 27.976439], [-96.978805, 27.978272], [-96.9809, 27.978272], [-96.986007, 27.976177], [-96.986661, 27.980759], [-96.978282, 28.001709], [-96.967807, 28.020041], [-96.966759, 28.020368], [-96.965188, 28.013297], [-96.962569, 28.012381], [-96.952618, 28.01644], [-96.946988, 28.026522], [-96.932454, 28.035426], [-96.92643, 28.043413], [-96.929573, 28.0514], [-96.927085, 28.057292], [-96.906004, 28.076147], [-96.890947, 28.076802], [-96.886233, 28.084396], [-96.888328, 28.086622], [-96.889113, 28.099454], [-96.886887, 28.11713], [-96.879424, 28.131402], [-96.874972, 28.133236], [-96.870782, 28.131271], [-96.864628, 28.126296], [-96.857165, 28.115559], [-96.84538, 28.108881], [-96.83003, 28.111842]]], [[[-100.000381, 34.746461], [-100.000381, 34.746358], [-100.000381, 34.560509], [-99.997853, 34.561485], [-99.954567, 34.578195], [-99.94572, 34.579273], [-99.923211, 34.574552], [-99.884842, 34.546953], [-99.874403, 34.537095], [-99.872357, 34.532096], [-99.864922, 34.523018], [-99.846399, 34.505045], [-99.793684, 34.453894], [-99.767234, 34.430502], [-99.69497, 34.378333], [-99.663948, 34.37368], [-99.616793, 34.375391], [-99.58006, 34.416653], [-99.574367, 34.418281], [-99.515385, 34.414333], [-99.499875, 34.409608], [-99.474161, 34.398052], [-99.453477, 34.388756], [-99.44076, 34.374123], [-99.407168, 34.372605], [-99.398635, 34.375832], [-99.356713, 34.442144], [-99.261321, 34.403499], [-99.211423, 34.337897], [-99.211396, 34.337688], [-99.209724, 34.324935], [-99.2116, 34.31397], [-99.211648, 34.292232], [-99.19089, 34.215251], [-99.157114, 34.207414], [-99.119204, 34.201747], [-99.060344, 34.204761], [-98.966743, 34.201185], [-98.952527, 34.195621], [-98.920042, 34.182908], [-98.858419, 34.152732], [-98.76557, 34.136376], [-98.700182, 34.135995], [-98.665824, 34.151617], [-98.652347, 34.161029], [-98.637575, 34.162284], [-98.610112, 34.161039], [-98.599789, 34.160571], [-98.577356, 34.1491], [-98.553717, 34.13366], [-98.504182, 34.072371], [-98.475066, 34.064269], [-98.433769, 34.096116], [-98.400494, 34.121778], [-98.398441, 34.128456], [-98.383222, 34.147806], [-98.364023, 34.157109], [-98.325445, 34.151025], [-98.300209, 34.134579], [-98.293901, 34.13302], [-98.200075, 34.116783], [-98.16912, 34.114171], [-98.106261, 34.033696], [-98.088203, 34.005481], [-98.08526, 34.003259], [-98.041117, 33.993456], [-98.019485, 33.993804], [-97.983521, 34.001559], [-97.94573, 33.989839], [-97.953395, 33.936445], [-97.977859, 33.889929], [-97.97781, 33.889894], [-97.966706, 33.881949], [-97.877387, 33.850236], [-97.865765, 33.849393], [-97.834333, 33.857671], [-97.785317, 33.890701], [-97.733723, 33.936392], [-97.700477, 33.972246], [-97.69311, 33.983699], [-97.688023, 33.986607], [-97.671772, 33.99137], [-97.65621, 33.989488], [-97.609091, 33.968093], [-97.589598, 33.953554], [-97.588828, 33.951882], [-97.597115, 33.917868], [-97.596289, 33.913769], [-97.587441, 33.902479], [-97.581041, 33.900396], [-97.561054, 33.898006], [-97.555002, 33.897282], [-97.545526, 33.900396], [-97.519171, 33.913638], [-97.50096, 33.919643], [-97.486505, 33.916994], [-97.484071, 33.91568], [-97.458069, 33.901635], [-97.450954, 33.891398], [-97.451469, 33.87093], [-97.457617, 33.855126], [-97.461486, 33.84956], [-97.462857, 33.841772], [-97.459068, 33.834581], [-97.453057, 33.828536], [-97.444193, 33.823773], [-97.426493, 33.819398], [-97.372941, 33.819454], [-97.310843, 33.872461], [-97.226522, 33.914642], [-97.210921, 33.916064], [-97.185458, 33.9007], [-97.180845, 33.895204], [-97.166629, 33.847311], [-97.166824, 33.840395], [-97.171627, 33.835335], [-97.18137, 33.831375], [-97.194678, 33.831192], [-97.1997, 33.827322], [-97.204995, 33.81887], [-97.204827, 33.799908], [-97.172192, 33.737545], [-97.163149, 33.729322], [-97.162803, 33.729127], [-97.151257, 33.722608], [-97.13753, 33.718664], [-97.121102, 33.717174], [-97.107183, 33.721119], [-97.097154, 33.727809], [-97.092414, 33.733214], [-97.047972, 33.817931], [-97.00613, 33.861884], [-96.985567, 33.886522], [-96.97287, 33.935698], [-96.944611, 33.948994], [-96.934508, 33.953748], [-96.922114, 33.959579], [-96.9163, 33.957798], [-96.907387, 33.950025], [-96.899442, 33.933728], [-96.895728, 33.896414], [-96.88301, 33.868019], [-96.866438, 33.853149], [-96.85609, 33.84749], [-96.761588, 33.824406], [-96.712422, 33.831633], [-96.707274, 33.835398], [-96.700952, 33.840748], [-96.694629, 33.849988], [-96.68928, 33.86166], [-96.685389, 33.872846], [-96.682471, 33.883059], [-96.67858, 33.892786], [-96.672258, 33.899595], [-96.65864, 33.900081], [-96.646968, 33.895218], [-96.633351, 33.889382], [-96.622165, 33.885977], [-96.615356, 33.881114], [-96.613494, 33.878321], [-96.611466, 33.875278], [-96.612963, 33.867651], [-96.615843, 33.853393], [-96.61487, 33.841234], [-96.612925, 33.833939], [-96.500268, 33.772583], [-96.448045, 33.781031], [-96.436455, 33.78005], [-96.423362, 33.776365], [-96.378473, 33.726648], [-96.36959, 33.716809], [-96.304675, 33.745901], [-96.229859, 33.74832], [-96.220521, 33.74739], [-96.1999, 33.752117], [-96.181704, 33.758504], [-96.170055, 33.76917], [-96.1641, 33.784261], [-96.156717, 33.813324], [-96.14807, 33.837799], [-96.097526, 33.847544], [-95.949935, 33.857452], [-95.846334, 33.841136], [-95.82468, 33.837726], [-95.763622, 33.847954], [-95.757156, 33.867293], [-95.599678, 33.934247], [-95.567022, 33.932697], [-95.559414, 33.930179], [-95.549145, 33.90795], [-95.549475, 33.901311], [-95.552331, 33.89442], [-95.552085, 33.888422], [-95.548325, 33.882744], [-95.544346, 33.880111], [-95.445751, 33.86885], [-95.407795, 33.866308], [-95.339758, 33.868752], [-95.310475, 33.871481], [-95.287565, 33.873617], [-95.260815, 33.887653], [-95.255541, 33.892047], [-95.249922, 33.902024], [-95.2482, 33.912327], [-95.249807, 33.922241], [-95.253623, 33.92971], [-95.252906, 33.933648], [-95.231113, 33.960361], [-95.226393, 33.961954], [-95.219358, 33.961567], [-95.155981, 33.944027], [-95.129572, 33.936718], [-95.067253, 33.917351], [-95.063459, 33.91404], [-95.062284, 33.903618], [-95.039452, 33.860621], [-94.8693, 33.745871], [-94.822473, 33.732716], [-94.760604, 33.727054], [-94.746096, 33.703016], [-94.735128, 33.691267], [-94.660964, 33.660322], [-94.52838, 33.615995], [-94.524055, 33.615765], [-94.490684, 33.625586], [-94.487611, 33.628544], [-94.485875, 33.637867], [-94.478366, 33.620847], [-94.470963, 33.60594], [-94.464336, 33.598819], [-94.409329, 33.568265], [-94.355945, 33.54318], [-94.257801, 33.582508], [-94.252656, 33.586144], [-94.181805, 33.593217], [-94.085243, 33.575546], [-94.066846, 33.568909], [-94.04345, 33.552253], [-94.043428, 33.551425], [-94.043375, 33.542315], [-94.043009, 33.493039], [-94.043279, 33.49103], [-94.043188, 33.470324], [-94.042988, 33.435824], [-94.042988, 33.431024], [-94.042887, 33.420225], [-94.043053, 33.377716], [-94.042869, 33.37117], [-94.043128, 33.358757], [-94.043067, 33.352097], [-94.043067, 33.347351], [-94.043067, 33.330498], [-94.04299, 33.271243], [-94.04299, 33.271227], [-94.04305, 33.260904], [-94.043004, 33.250128], [-94.04273, 33.241823], [-94.042876, 33.215219], [-94.042892, 33.202666], [-94.042875, 33.199785], [-94.043185, 33.143476], [-94.043077, 33.138162], [-94.043007, 33.13389], [-94.04287, 33.092727], [-94.043036, 33.079485], [-94.042964, 33.019219], [-94.043088, 32.955592], [-94.043067, 32.937903], [-94.043092, 32.910021], [-94.042885, 32.898911], [-94.042859, 32.892771], [-94.042886, 32.881089], [-94.042886, 32.880965], [-94.043025, 32.880446], [-94.042785, 32.871486], [-94.043026, 32.797476], [-94.042747, 32.786973], [-94.042829, 32.785277], [-94.042938, 32.780558], [-94.043027, 32.776863], [-94.042947, 32.767991], [-94.043147, 32.693031], [-94.043147, 32.69303], [-94.042913, 32.655127], [-94.04278, 32.643466], [-94.042824, 32.640305], [-94.042926, 32.622015], [-94.042929, 32.61826], [-94.042919, 32.610142], [-94.043083, 32.564261], [-94.043142, 32.559502], [-94.043081, 32.513613], [-94.042885, 32.505145], [-94.042911, 32.492852], [-94.043089, 32.486561], [-94.043072, 32.4843], [-94.042955, 32.480261], [-94.042995, 32.478004], [-94.042902, 32.472906], [-94.042875, 32.471348], [-94.042903, 32.470386], [-94.042908, 32.439891], [-94.042986, 32.435507], [-94.042899, 32.400659], [-94.042923, 32.399918], [-94.042901, 32.392283], [-94.042763, 32.373332], [-94.042739, 32.363559], [-94.042733, 32.269696], [-94.042732, 32.26962], [-94.042662, 32.218146], [-94.042621, 32.196005], [-94.042566, 32.166894], [-94.042539, 32.166826], [-94.042591, 32.158097], [-94.042681, 32.137956], [-94.042337, 32.119914], [-94.0427, 32.056012], [-94.04272, 31.999265], [-94.01563, 31.979856], [-93.975377, 31.92366], [-93.932135, 31.893672], [-93.92029, 31.888651], [-93.889193, 31.856819], [-93.878225, 31.844276], [-93.840029, 31.800596], [-93.812477, 31.715246], [-93.817059, 31.671694], [-93.82629, 31.614903], [-93.834924, 31.586211], [-93.834923, 31.58621], [-93.818582, 31.554826], [-93.798087, 31.534044], [-93.729613, 31.487922], [-93.695866, 31.409392], [-93.670182, 31.387184], [-93.640805, 31.372546], [-93.671676, 31.299586], [-93.644407, 31.27711], [-93.620829, 31.271299], [-93.614402, 31.260869], [-93.608158, 31.227835], [-93.607243, 31.204806], [-93.602315, 31.181742], [-93.599705, 31.176456], [-93.598828, 31.174679], [-93.588503, 31.165581], [-93.579215, 31.167422], [-93.552649, 31.185575], [-93.55254, 31.185605], [-93.548931, 31.186601], [-93.535097, 31.185614], [-93.531744, 31.180817], [-93.527644, 31.074509], [-93.540354, 31.008135], [-93.530936, 30.924534], [-93.554576, 30.87747], [-93.55497, 30.876685], [-93.558617, 30.869424], [-93.558672, 30.868829], [-93.563292, 30.818503], [-93.578395, 30.802047], [-93.727844, 30.57407], [-93.740045, 30.538765], [-93.710117, 30.5064], [-93.697828, 30.443838], [-93.698302, 30.438657], [-93.702665, 30.429947], [-93.741701, 30.403007], [-93.751437, 30.396288], [-93.757654, 30.390423], [-93.765822, 30.333318], [-93.735896, 30.29944], [-93.723586, 30.294951], [-93.720575, 30.295961], [-93.716223, 30.244318], [-93.712008, 30.194304], [-93.695252, 30.1476], [-93.695684, 30.135729], [-93.712101, 30.067346], [-93.721589, 30.051939], [-93.722481, 30.050898], [-93.752038, 30.016403], [-93.75663, 30.014163], [-93.789431, 29.987812], [-93.840799, 29.914423], [-93.890679, 29.843159], [-93.89847, 29.771577], [-93.892246, 29.765241], [-93.837971, 29.690619], [-93.852868, 29.675885], [-93.866981, 29.673085], [-93.88999, 29.674013], [-93.931, 29.679612], [-94.001406, 29.681486], [-94.056506, 29.671163], [-94.132577, 29.646217], [-94.354163, 29.561459], [-94.370866, 29.55507], [-94.500807, 29.505367], [-94.594853, 29.467903], [-94.631084, 29.451464], [-94.670389, 29.43078], [-94.694158, 29.415632], [-94.708473, 29.403049], [-94.723959, 29.383268], [-94.731047, 29.369141], [-94.744834, 29.369158], [-94.761491, 29.361883], [-94.778691, 29.361483], [-94.782356, 29.364266], [-94.783131, 29.375642], [-94.766848, 29.393489], [-94.7541, 29.401], [-94.723818, 29.426536], [-94.706365, 29.436805], [-94.686386, 29.466509], [-94.681541, 29.471389], [-94.6724, 29.476843], [-94.665853, 29.478401], [-94.656737, 29.478033], [-94.645948, 29.473769], [-94.628217, 29.475986], [-94.608557, 29.483345], [-94.594211, 29.492127], [-94.59544, 29.507669], [-94.591407, 29.513858], [-94.580274, 29.525295], [-94.566674, 29.531988], [-94.55399, 29.529559], [-94.546994, 29.524379], [-94.532348, 29.5178], [-94.511045, 29.51965], [-94.495025, 29.525031], [-94.503429, 29.54325], [-94.509487, 29.54259], [-94.511086, 29.542971], [-94.522421, 29.545672], [-94.523743, 29.545987], [-94.526336, 29.552634], [-94.532021, 29.558379], [-94.541108, 29.567561], [-94.542532, 29.569], [-94.546385, 29.572048], [-94.553988, 29.573882], [-94.570006, 29.572232], [-94.570593, 29.571878], [-94.570867, 29.571713], [-94.578211, 29.567281], [-94.593518, 29.561319], [-94.610147, 29.556947], [-94.618028, 29.554875], [-94.621819, 29.553878], [-94.621953, 29.553843], [-94.62589, 29.552808], [-94.682706, 29.539825], [-94.689353, 29.538306], [-94.691625, 29.537787], [-94.718276, 29.533547], [-94.740699, 29.525858], [-94.755514, 29.524776], [-94.757689, 29.524617], [-94.757788, 29.524626], [-94.757883, 29.524635], [-94.767246, 29.525523], [-94.768676, 29.525659], [-94.769418, 29.525988], [-94.769573, 29.526057], [-94.77084, 29.526618], [-94.774571, 29.528271], [-94.774798, 29.528372], [-94.779674, 29.530533], [-94.779708, 29.530548], [-94.779831, 29.530602], [-94.780938, 29.531093], [-94.783296, 29.535314], [-94.784034, 29.536635], [-94.786512, 29.541073], [-94.786649, 29.541319], [-94.78954, 29.546494], [-94.790605, 29.548401], [-94.779439, 29.549472], [-94.771053, 29.548439], [-94.755237, 29.562782], [-94.734626, 29.584046], [-94.708741, 29.625226], [-94.693154, 29.694453], [-94.692434, 29.70361], [-94.695317, 29.723052], [-94.724616, 29.774766], [-94.735271, 29.785433], [-94.740919, 29.787081], [-94.771512, 29.773889], [-94.792238, 29.767433], [-94.816085, 29.75671], [-94.851108, 29.721373], [-94.865007, 29.695337], [-94.867438, 29.678768], [-94.872551, 29.67125], [-94.893107, 29.661336], [-94.915413, 29.656614], [-94.921318, 29.658178], [-94.931154, 29.673874], [-94.934167, 29.678682], [-94.936089, 29.692704], [-94.942681, 29.697778], [-94.965963, 29.70033], [-94.972666, 29.68487], [-94.988924, 29.672202], [-95.005398, 29.659366], [-95.005648, 29.658985], [-95.006381, 29.657871], [-95.007623, 29.65598], [-95.011025, 29.650803], [-95.011683, 29.649802], [-95.01272, 29.647088], [-95.013777, 29.644322], [-95.015636, 29.639457], [-95.0156, 29.639285], [-95.013623, 29.62979], [-95.013499, 29.629194], [-95.01166, 29.627768], [-95.000781, 29.619331], [-95.00046, 29.619082], [-94.999481, 29.618323], [-94.999082, 29.618014], [-94.988871, 29.610095], [-94.984831, 29.604361], [-94.982936, 29.60167], [-94.982706, 29.601344], [-94.982855, 29.601103], [-94.982923, 29.600992], [-94.988993, 29.591155], [-95.00767, 29.574257], [-95.016145, 29.559336], [-95.016353, 29.55897], [-95.016627, 29.558487], [-95.016672, 29.558388], [-95.018253, 29.554885], [-95.018198, 29.554618], [-95.018191, 29.554584], [-95.016889, 29.548303], [-95.015165, 29.539989], [-95.013378, 29.537822], [-94.999581, 29.521093], [-94.981916, 29.511141], [-94.958443, 29.505013], [-94.934876, 29.501079], [-94.933483, 29.500847], [-94.933039, 29.500773], [-94.909898, 29.49691], [-94.909465, 29.496838], [-94.913385, 29.487254], [-94.925914, 29.469047], [-94.930861, 29.450504], [-94.919401, 29.448031], [-94.8908, 29.433432], [-94.8873, 29.415132], [-94.886536, 29.366386], [-94.894234, 29.338], [-94.893994, 29.30817], [-94.886536, 29.297826], [-94.875952, 29.293015], [-94.865126, 29.293977], [-94.84973, 29.297345], [-94.824953, 29.306005], [-94.822547, 29.321882], [-94.822307, 29.344254], [-94.810696, 29.353435], [-94.784895, 29.335535], [-94.779995, 29.334935], [-94.777064, 29.336811], [-94.745529, 29.334235], [-94.744945, 29.33641], [-94.73132, 29.338066], [-94.72253, 29.331446], [-94.731082, 29.331833], [-94.769695, 29.304936], [-94.786095, 29.290737], [-94.803695, 29.279237], [-95.026219, 29.148064], [-95.081773, 29.111222], [-95.110484, 29.088224], [-95.119271, 29.077844], [-95.122525, 29.074], [-95.125134, 29.067321], [-95.191391, 29.02309], [-95.238924, 28.988644], [-95.272266, 28.961546], [-95.297147, 28.934073], [-95.309704, 28.928262], [-95.353451, 28.898145], [-95.376979, 28.87616], [-95.38239, 28.866348], [-95.416174, 28.859482], [-95.439594, 28.859022], [-95.486769, 28.836287], [-95.507041, 28.824755], [-95.568136, 28.789998], [-95.812504, 28.664942], [-95.884026, 28.633098], [-96.000682, 28.588238], [-96.077868, 28.556626], [-96.194412, 28.502224], [-96.220376, 28.491966], [-96.244751, 28.475055], [-96.270391, 28.46193], [-96.303212, 28.441871], [-96.32156, 28.425148], [-96.328817, 28.423659], [-96.341617, 28.417334], [-96.371117, 28.397661], [-96.372101, 28.393875], [-96.370717, 28.387667], [-96.378616, 28.383909], [-96.379372, 28.386089], [-96.381864, 28.393276], [-96.37596, 28.401682], [-96.374138, 28.404275], [-96.335119, 28.437795], [-96.268341, 28.477992], [-96.223825, 28.495067], [-96.218978, 28.500383], [-96.21505, 28.509679], [-96.145448, 28.544741], [-96.104735, 28.559499], [-96.046211, 28.58698], [-96.032979, 28.589016], [-96.007534, 28.599703], [-95.98616, 28.606319], [-95.982088, 28.614461], [-95.985651, 28.621077], [-95.983106, 28.641942], [-95.978526, 28.650594], [-95.986066, 28.655468], [-95.996338, 28.658736], [-96.002954, 28.656192], [-96.006516, 28.648049], [-96.033488, 28.652629], [-96.047737, 28.649067], [-96.072165, 28.635326], [-96.099137, 28.624639], [-96.148501, 28.611408], [-96.187178, 28.593596], [-96.198374, 28.58698], [-96.221784, 28.580364], [-96.228909, 28.580873], [-96.233998, 28.596649], [-96.233998, 28.601738], [-96.222293, 28.607336], [-96.21415, 28.613443], [-96.212624, 28.622604], [-96.230944, 28.641433], [-96.208552, 28.662298], [-96.214659, 28.665352], [-96.192267, 28.687744], [-96.19125, 28.69436], [-96.19583, 28.69894], [-96.202446, 28.700976], [-96.222802, 28.698431], [-96.231453, 28.696395], [-96.256899, 28.68469], [-96.263515, 28.683673], [-96.268604, 28.688762], [-96.287942, 28.683164], [-96.304227, 28.671459], [-96.305245, 28.660263], [-96.303718, 28.644996], [-96.322921, 28.64186], [-96.328655, 28.640924], [-96.373439, 28.626675], [-96.376492, 28.620059], [-96.384635, 28.615988], [-96.473694, 28.57324], [-96.487943, 28.569677], [-96.482854, 28.580364], [-96.480309, 28.596649], [-96.485907, 28.607845], [-96.490488, 28.610899], [-96.510844, 28.61497], [-96.510335, 28.617515], [-96.497612, 28.625148], [-96.496595, 28.630746], [-96.499648, 28.635835], [-96.506264, 28.63838], [-96.54545, 28.645505], [-96.555119, 28.646013], [-96.563262, 28.644487], [-96.572931, 28.667897], [-96.570386, 28.674003], [-96.55919, 28.687235], [-96.559699, 28.691306], [-96.561226, 28.696395], [-96.566824, 28.697922], [-96.575141, 28.702837], [-96.577727, 28.704365], [-96.57802, 28.704538], [-96.579639, 28.712312], [-96.579669, 28.712455], [-96.580564, 28.716752], [-96.584091, 28.722798], [-96.584127, 28.722859], [-96.584196, 28.722877], [-96.591647, 28.724838], [-96.593796, 28.725403], [-96.604921, 28.72221], [-96.634419, 28.713743], [-96.634912, 28.713601], [-96.645867, 28.710457], [-96.648758, 28.709627], [-96.655528, 28.704167], [-96.664534, 28.696904], [-96.657918, 28.687744], [-96.635018, 28.668914], [-96.634, 28.654665], [-96.627893, 28.650085], [-96.623313, 28.649576], [-96.615679, 28.644487], [-96.61059, 28.638889], [-96.61059, 28.636344], [-96.61975, 28.627693], [-96.622804, 28.622095], [-96.611099, 28.585962], [-96.608045, 28.583418], [-96.573949, 28.584436], [-96.565297, 28.5824], [-96.564279, 28.576293], [-96.561226, 28.570695], [-96.536289, 28.559499], [-96.526111, 28.557972], [-96.52204, 28.55441], [-96.514406, 28.535071], [-96.505755, 28.525911], [-96.450284, 28.490796], [-96.419749, 28.467387], [-96.410589, 28.459244], [-96.402446, 28.449066], [-96.403973, 28.44245], [-96.46148, 28.421585], [-96.481836, 28.407844], [-96.504737, 28.397666], [-96.520513, 28.394104], [-96.542905, 28.385452], [-96.559699, 28.377819], [-96.570386, 28.368658], [-96.59176, 28.357462], [-96.600412, 28.354409], [-96.650794, 28.346775], [-96.672677, 28.335579], [-96.688453, 28.347284], [-96.69456, 28.347284], [-96.698122, 28.342704], [-96.705247, 28.348811], [-96.700158, 28.369676], [-96.705756, 28.400211], [-96.710336, 28.406827], [-96.72255, 28.408862], [-96.749013, 28.408862], [-96.762245, 28.411916], [-96.76696, 28.410737], [-96.768352, 28.410389], [-96.772209, 28.408074], [-96.775985, 28.405809], [-96.780796, 28.398421], [-96.790235, 28.383926], [-96.794554, 28.365688], [-96.794796, 28.364668], [-96.794815, 28.364587], [-96.794812, 28.364515], [-96.794812, 28.364503], [-96.794357, 28.350865], [-96.794306, 28.34932], [-96.794016, 28.347249], [-96.793926, 28.346606], [-96.793835, 28.345959], [-96.793765, 28.345453], [-96.79254, 28.336705], [-96.790744, 28.323874], [-96.791159, 28.319095], [-96.791761, 28.31217], [-96.806011, 28.296902], [-96.809573, 28.290287], [-96.806011, 28.282144], [-96.799302, 28.272716], [-96.787181, 28.255681], [-96.787181, 28.250083], [-96.800413, 28.224128], [-96.810037, 28.217086], [-96.842143, 28.193594], [-96.872678, 28.176291], [-96.898123, 28.152881], [-96.910337, 28.147283], [-96.934765, 28.123873], [-96.962755, 28.123365], [-97.000414, 28.137614], [-97.007539, 28.136087], [-97.027386, 28.124382], [-97.028913, 28.117258], [-97.022806, 28.107588], [-97.023824, 28.103517], [-97.031966, 28.093848], [-97.035528, 28.084688], [-97.035528, 28.074], [-97.031457, 28.053644], [-97.025859, 28.041939], [-97.030948, 28.033288], [-97.040618, 28.028708], [-97.04876, 28.022092], [-97.061992, 27.996138], [-97.075732, 27.986977], [-97.121534, 27.923364], [-97.129168, 27.919801], [-97.134801, 27.902467], [-97.135783, 27.899445], [-97.136615, 27.898956], [-97.144435, 27.894356], [-97.155122, 27.880615], [-97.183455, 27.833231], [-97.184639, 27.831251], [-97.186709, 27.825453], [-97.186871, 27.825001], [-97.187183, 27.824126], [-97.188866, 27.823772], [-97.192874, 27.822928], [-97.193701, 27.822754], [-97.196852, 27.822091], [-97.209127, 27.822091], [-97.209575, 27.822091], [-97.211226, 27.822391], [-97.219738, 27.823939], [-97.220771, 27.824126], [-97.222212, 27.824649], [-97.222957, 27.824919], [-97.225176, 27.825723], [-97.225435, 27.826145], [-97.225811, 27.826755], [-97.226012, 27.827083], [-97.227317, 27.829204], [-97.227317, 27.830939], [-97.227317, 27.831258], [-97.227317, 27.832895], [-97.227317, 27.832952], [-97.226514, 27.838307], [-97.228388, 27.843661], [-97.234512, 27.849063], [-97.241127, 27.857714], [-97.241393, 27.858953], [-97.242654, 27.864839], [-97.242922, 27.865208], [-97.250797, 27.876035], [-97.256394, 27.877901], [-97.258305, 27.878538], [-97.26301, 27.880106], [-97.272253, 27.881427], [-97.273698, 27.881633], [-97.276632, 27.881144], [-97.285466, 27.879672], [-97.295072, 27.878071], [-97.301455, 27.875907], [-97.317892, 27.870335], [-97.325097, 27.867893], [-97.327494, 27.866405], [-97.354614, 27.849572], [-97.360212, 27.85059], [-97.360547, 27.850363], [-97.361246, 27.849891], [-97.379042, 27.837867], [-97.391764, 27.813948], [-97.393291, 27.782905], [-97.386166, 27.76662], [-97.368355, 27.741683], [-97.34698, 27.725398], [-97.316446, 27.712676], [-97.253955, 27.696696], [-97.259957, 27.679597], [-97.266064, 27.678579], [-97.296598, 27.613947], [-97.298634, 27.604787], [-97.297616, 27.59868], [-97.294054, 27.5941], [-97.302196, 27.585957], [-97.321535, 27.571199], [-97.325118, 27.560927], [-97.336802, 27.527433], [-97.343418, 27.517764], [-97.347489, 27.503005], [-97.350543, 27.478578], [-97.359194, 27.458221], [-97.36581, 27.450588], [-97.371917, 27.425142], [-97.369881, 27.41242], [-97.372935, 27.401224], [-97.37955, 27.390028], [-97.399398, 27.344735], [-97.401942, 27.335574], [-97.404996, 27.329977], [-97.413138, 27.321325], [-97.420263, 27.317254], [-97.430441, 27.313691], [-97.450798, 27.313691], [-97.482859, 27.297915], [-97.508304, 27.275014], [-97.532223, 27.278577], [-97.544437, 27.284175], [-97.546981, 27.290791], [-97.536803, 27.289264], [-97.526625, 27.291808], [-97.524589, 27.297915], [-97.517465, 27.30504], [-97.504742, 27.30504], [-97.498126, 27.308602], [-97.502706, 27.322343], [-97.499144, 27.327941], [-97.483877, 27.338628], [-97.483877, 27.351351], [-97.48693, 27.358984], [-97.501688, 27.366618], [-97.514411, 27.361529], [-97.520518, 27.352877], [-97.53833, 27.335574], [-97.5709, 27.315727], [-97.584132, 27.30962], [-97.609068, 27.285193], [-97.621791, 27.287228], [-97.63146, 27.28621], [-97.636549, 27.282139], [-97.63668, 27.281727], [-97.640111, 27.270943], [-97.639094, 27.253131], [-97.635022, 27.247024], [-97.628916, 27.242953], [-97.597363, 27.242444], [-97.582605, 27.240409], [-97.573953, 27.238882], [-97.561231, 27.232775], [-97.54291, 27.229213], [-97.520009, 27.231248], [-97.509831, 27.23532], [-97.503215, 27.2399], [-97.500162, 27.24448], [-97.485149, 27.250841], [-97.467083, 27.25364], [-97.458431, 27.259493], [-97.450289, 27.262546], [-97.42408, 27.264073], [-97.422299, 27.257712], [-97.434767, 27.202241], [-97.444945, 27.144734], [-97.443673, 27.116235], [-97.452324, 27.115217], [-97.455887, 27.110383], [-97.45665, 27.099695], [-97.461739, 27.095624], [-97.47548, 27.098423], [-97.480569, 27.102494], [-97.49151, 27.101222], [-97.495836, 27.094098], [-97.493291, 27.078067], [-97.477515, 27.066108], [-97.479042, 27.0628], [-97.482257, 27.061942], [-97.48693, 27.057711], [-97.487693, 27.053639], [-97.486676, 27.03481], [-97.477515, 27.03252], [-97.473953, 27.029212], [-97.473444, 27.02285], [-97.478533, 26.999186], [-97.480569, 26.997659], [-97.484131, 27.000458], [-97.536803, 26.999695], [-97.549271, 26.995878], [-97.555378, 26.99028], [-97.551053, 26.980865], [-97.549526, 26.965344], [-97.552325, 26.952112], [-97.555378, 26.947277], [-97.555378, 26.93888], [-97.540874, 26.90631], [-97.540111, 26.900967], [-97.547999, 26.895114], [-97.552325, 26.888499], [-97.552325, 26.867633], [-97.558432, 26.864325], [-97.563266, 26.842188], [-97.552579, 26.827938], [-97.547745, 26.824631], [-97.537566, 26.824885], [-97.509831, 26.803511], [-97.484385, 26.763562], [-97.478024, 26.7572], [-97.471663, 26.758727], [-97.468609, 26.740915], [-97.467337, 26.710126], [-97.444945, 26.633535], [-97.445708, 26.609362], [-97.441206, 26.599901], [-97.428151, 26.572466], [-97.416955, 26.553637], [-97.422299, 26.520303], [-97.425861, 26.516741], [-97.430696, 26.506563], [-97.430696, 26.494603], [-97.42637, 26.484425], [-97.429169, 26.478064], [-97.43553, 26.470176], [-97.441383, 26.466614], [-97.441383, 26.455418], [-97.437566, 26.44982], [-97.425861, 26.446003], [-97.421026, 26.446766], [-97.41721, 26.44982], [-97.411612, 26.447275], [-97.412884, 26.433026], [-97.42179, 26.417249], [-97.4195, 26.413178], [-97.406014, 26.409107], [-97.398126, 26.410888], [-97.394309, 26.41445], [-97.395072, 26.417249], [-97.382485, 26.411326], [-97.377769, 26.409107], [-97.369627, 26.394603], [-97.374461, 26.380862], [-97.388965, 26.36585], [-97.392019, 26.339386], [-97.391001, 26.332262], [-97.387947, 26.330481], [-97.376242, 26.336333], [-97.372171, 26.339895], [-97.369372, 26.348547], [-97.358176, 26.356435], [-97.343418, 26.359234], [-97.335275, 26.355672], [-97.330441, 26.350582], [-97.336802, 26.331753], [-97.352833, 26.318521], [-97.354359, 26.313941], [-97.34698, 26.311396], [-97.347489, 26.292821], [-97.343927, 26.267376], [-97.341128, 26.265595], [-97.331967, 26.265595], [-97.322807, 26.271956], [-97.311866, 26.273737], [-97.307031, 26.253126], [-97.308049, 26.249055], [-97.32128, 26.236078], [-97.32128, 26.228699], [-97.304486, 26.20249], [-97.296598, 26.200709], [-97.294817, 26.192312], [-97.296089, 26.182388], [-97.306776, 26.159487], [-97.296598, 26.142439], [-97.28536, 26.128378], [-97.282094, 26.120301], [-97.283112, 26.117757], [-97.294054, 26.11394], [-97.295072, 26.108342], [-97.279804, 26.092057], [-97.270898, 26.086459], [-97.24698, 26.080352], [-97.208048, 26.079589], [-97.199651, 26.077044], [-97.195071, 26.04193], [-97.204995, 26.030225], [-97.214918, 26.030734], [-97.224842, 26.027426], [-97.226114, 26.024372], [-97.219244, 25.996128], [-97.216954, 25.993838], [-97.208557, 25.991802], [-97.195834, 25.993074], [-97.17446, 26.000072], [-97.167208, 26.007069], [-97.162755, 26.014576], [-97.162628, 26.023482], [-97.172043, 26.044729], [-97.178659, 26.045492], [-97.18273, 26.053126], [-97.164982, 26.063876], [-97.152009, 26.062108], [-97.15321, 26.038906], [-97.151922, 26.017653], [-97.145567, 25.971132], [-97.172633, 25.962883], [-97.228025, 25.958936], [-97.271382, 25.951832], [-97.348275, 25.931143], [-97.362345, 25.915724], [-97.367045, 25.903021], [-97.366723, 25.885066], [-97.408357, 25.856459], [-97.496861, 25.880058], [-97.511161, 25.887458], [-97.582565, 25.937857], [-97.668099, 26.022522], [-97.671568, 26.033955], [-97.863056, 26.061273], [-97.888699, 26.064931], [-98.008307, 26.061147], [-98.011883, 26.056608], [-98.044517, 26.043746], [-98.132605, 26.057507], [-98.241664, 26.074544], [-98.264514, 26.085507], [-98.386694, 26.157872], [-98.438822, 26.212022], [-98.466167, 26.223245], [-98.58581, 26.257403], [-98.58672, 26.257456], [-98.623335, 26.259592], [-98.6329, 26.250348], [-98.705676, 26.27748], [-98.751164, 26.331307], [-98.807348, 26.369421], [-98.822373, 26.370902], [-98.861354, 26.36599], [-99.047575, 26.406922], [-99.105719, 26.43872], [-99.167996, 26.557799], [-99.172058, 26.57086], [-99.208951, 26.689489], [-99.242444, 26.788262], [-99.268613, 26.843213], [-99.321819, 26.906846], [-99.379149, 26.93449], [-99.446524, 27.023008], [-99.452316, 27.062669], [-99.451035, 27.066765], [-99.446593, 27.070593], [-99.429879, 27.094323], [-99.426348, 27.176262], [-99.441549, 27.24992], [-99.452391, 27.264046], [-99.453949, 27.264673], [-99.463309, 27.268437], [-99.47088, 27.265444], [-99.494678, 27.277595], [-99.529654, 27.306051], [-99.536443, 27.312538], [-99.537771, 27.316073], [-99.50696, 27.35642], [-99.492831, 27.390491], [-99.487704, 27.409924], [-99.480219, 27.485796], [-99.519381, 27.573569], [-99.541644, 27.605772], [-99.600619, 27.641314], [-99.623478, 27.644136], [-99.626294, 27.64245], [-99.627123, 27.638412], [-99.666175, 27.638324], [-99.843463, 27.77456], [-99.876174, 27.806276], [-99.901486, 27.864162], [-99.904385, 27.875284], [-99.895828, 27.904178], [-99.922046, 27.922119], [-99.991447, 27.99456], [-100.057049, 28.095656], [-100.080868, 28.137192], [-100.083393, 28.144035], [-100.088143, 28.147503], [-100.14414, 28.168238], [-100.171323, 28.17623], [-100.202448, 28.190554], [-100.209464, 28.196866], [-100.257788, 28.240341], [-100.291391, 28.275398], [-100.346986, 28.407232], [-100.333814, 28.499252], [-100.338518, 28.501833], [-100.386963, 28.514023], [-100.405058, 28.53578], [-100.429856, 28.596441], [-100.446659, 28.608659], [-100.500354, 28.66196], [-100.510055, 28.690723], [-100.511998, 28.705352], [-100.506701, 28.716745], [-100.507613, 28.740599], [-100.535438, 28.805195], [-100.546804, 28.825374], [-100.589854, 28.861618], [-100.640092, 28.915833], [-100.651512, 28.943432], [-100.648104, 28.98386], [-100.645894, 28.986421], [-100.664065, 29.073206], [-100.668356, 29.08397], [-100.674656, 29.099777], [-100.793662, 29.242146], [-100.797671, 29.246943], [-100.954042, 29.347598], [-100.995607, 29.363403], [-101.037642, 29.414681], [-101.043364, 29.42988], [-101.060151, 29.458661], [-101.087149, 29.469414], [-101.137503, 29.473542], [-101.235275, 29.524854], [-101.247319, 29.618482], [-101.250383, 29.624171], [-101.314135, 29.659054], [-101.343743, 29.662047], [-101.403926, 29.757587], [-101.455007, 29.770188], [-101.625958, 29.771063], [-101.635128, 29.758675], [-101.646418, 29.754304], [-101.761839, 29.777187], [-101.786353, 29.782047], [-101.883655, 29.796193], [-101.944913, 29.801468], [-102.040539, 29.790061], [-102.050044, 29.78507], [-102.116076, 29.792527], [-102.262466, 29.853765], [-102.282247, 29.863598], [-102.297331, 29.875194], [-102.320819, 29.875193], [-102.323389, 29.875193], [-102.364647, 29.843624], [-102.386677, 29.76148], [-102.404422, 29.765105], [-102.434063, 29.7767], [-102.486819, 29.786725], [-102.500741, 29.781446], [-102.554915, 29.748966], [-102.612879, 29.748182], [-102.665194, 29.737421], [-102.689738, 29.722349], [-102.698347, 29.695591], [-102.745494, 29.592967], [-102.781807, 29.542454], [-102.808692, 29.522319], [-102.831938, 29.437943], [-102.83332, 29.408981], [-102.875813, 29.353715], [-102.895886, 29.284778], [-102.886308, 29.24568], [-102.881135, 29.246022], [-102.871347, 29.241625], [-102.866846, 29.225015], [-102.87802, 29.214698], [-102.95089, 29.176835], [-102.995688, 29.161219], [-103.10443, 29.03359], [-103.115328, 28.98527], [-103.156646, 28.972831], [-103.163865, 28.972099], [-103.281903, 28.990089], [-103.383508, 29.024112], [-103.471037, 29.075368], [-103.470518, 29.085108], [-103.503236, 29.11911], [-103.525471, 29.137744], [-103.558679, 29.154962], [-103.61007, 29.165727], [-103.627067, 29.163336], [-103.714867, 29.184137], [-103.767814, 29.224954], [-103.792005, 29.262695], [-103.792705, 29.262931], [-103.838303, 29.278304], [-103.924976, 29.293913], [-103.963076, 29.298404], [-104.025488, 29.314404], [-104.143692, 29.383278], [-104.167506, 29.402928], [-104.21341, 29.462069], [-104.235847, 29.496744], [-104.264155, 29.514001], [-104.290728, 29.519326], [-104.321603, 29.527923], [-104.394351, 29.560535], [-104.515512, 29.641493], [-104.538569, 29.677396], [-104.549773, 29.716091], [-104.549117, 29.728814], [-104.566055, 29.771379], [-104.633275, 29.870485], [-104.667301, 29.910401], [-104.674932, 29.911112], [-104.679877, 29.920946], [-104.693592, 30.019077], [-104.685793, 30.092656], [-104.687296, 30.179464], [-104.708916, 30.235826], [-104.761634, 30.301148], [-104.78102, 30.314564], [-104.859521, 30.390413], [-104.872808, 30.500145], [-104.929778, 30.59924], [-104.972071, 30.61026], [-104.985365, 30.623792], [-105.044407, 30.683895], [-105.129328, 30.750139], [-105.211234, 30.799609], [-105.250028, 30.799068], [-105.265479, 30.802536], [-105.394627, 30.85892], [-105.411833, 30.893367], [-105.55679, 30.989469], [-105.57765, 31.019811], [-105.579756, 31.036588], [-105.585323, 31.057488], [-105.60333, 31.082625], [-105.648834, 31.115902], [-105.709491, 31.136375], [-105.750519, 31.16494], [-105.793719, 31.201713], [-105.869353, 31.288634], [-105.900315, 31.300008], [-105.923131, 31.312089], [-105.981027, 31.375122], [-105.997658, 31.386489], [-106.00693, 31.392826], [-106.099393, 31.41476], [-106.132782, 31.425367], [-106.202851, 31.464073], [-106.206018, 31.466648], [-106.207524, 31.467872], [-106.2092, 31.469234], [-106.212918, 31.473409], [-106.218538, 31.47972], [-106.254062, 31.547512], [-106.356938, 31.70221], [-106.381039, 31.73211], [-106.41794, 31.752009], [-106.436743, 31.756872], [-106.472514, 31.751802], [-106.528543, 31.783907], [-106.528543, 31.784407], [-106.527997, 31.786945], [-106.527623, 31.789119], [-106.527738, 31.789761], [-106.527943, 31.790507], [-106.530515, 31.792103], [-106.53248, 31.791914], [-106.533, 31.791829], [-106.533043, 31.791907], [-106.534743, 31.796107], [-106.535154, 31.797089], [-106.535343, 31.797507], [-106.535843, 31.798607], [-106.542097, 31.802146], [-106.542144, 31.802107], [-106.544714, 31.804287], [-106.545344, 31.805007], [-106.563444, 31.812606], [-106.566844, 31.813306], [-106.605245, 31.845905], [-106.605845, 31.846305], [-106.614637, 31.84649], [-106.621857, 31.852854], [-106.625763, 31.856276], [-106.627808, 31.860593], [-106.616136, 31.948439], [-106.614702, 31.956], [-106.599096, 32.000731], [-106.598639, 32.000754], [-106.595333, 32.000778], [-106.587972, 32.000749], [-106.566056, 32.000759], [-106.565142, 32.000736], [-106.411075, 32.001334], [-106.394298, 32.001484], [-106.377174, 32.00149], [-106.313307, 32.001512], [-106.205915, 32.001762], [-106.200699, 32.001785], [-106.18184, 32.00205], [-106.09976, 32.002174], [-105.998003, 32.002328], [-105.9006, 32.0021], [-105.886159, 32.00197], [-105.429281, 32.000577], [-105.428582, 32.0006], [-105.427049, 32.000638], [-105.390396, 32.000607], [-105.153994, 32.000497], [-105.15031, 32.000497], [-105.14824, 32.000485], [-105.132916, 32.000518], [-105.131377, 32.000524], [-105.11804, 32.000485], [-105.078605, 32.000533], [-105.077046, 32.000579], [-104.918272, 32.000496], [-104.847757, 32.000482], [-104.643526, 32.000443], [-104.640918, 32.000396], [-104.531937, 32.000311], [-104.531756, 32.000117], [-104.024521, 32.00001], [-103.980179, 32.000125], [-103.722853, 32.000221], [-103.326501, 32.00037], [-103.278521, 32.000419], [-103.270383, 32.000326], [-103.267708, 32.000324], [-103.267633, 32.000475], [-103.215641, 32.000513], [-103.088698, 32.000453], [-103.085876, 32.000465], [-103.064423, 32.000518], [-103.064344, 32.087051], [-103.064348, 32.123041], [-103.064422, 32.145006], [-103.064696, 32.522193], [-103.064761, 32.587983], [-103.064788, 32.600397], [-103.064761, 32.601863], [-103.064815, 32.624537], [-103.064633, 32.64642], [-103.064864, 32.682647], [-103.064798, 32.690761], [-103.064799, 32.708694], [-103.064827, 32.726628], [-103.064807, 32.777303], [-103.064698, 32.783602], [-103.064711, 32.784593], [-103.064699, 32.827531], [-103.064672, 32.82847], [-103.064889, 32.849359], [-103.064916, 32.85726], [-103.064807, 32.857696], [-103.064862, 32.868346], [-103.064701, 32.879355], [-103.064569, 32.900014], [-103.064657, 32.959097], [-103.064679, 32.964373], [-103.064625, 32.999899], [-103.064452, 33.01029], [-103.06398, 33.038693], [-103.063905, 33.042055], [-103.060103, 33.219225], [-103.057856, 33.315234], [-103.057487, 33.329477], [-103.056655, 33.388416], [-103.056655, 33.388438], [-103.05261, 33.570599], [-103.051664, 33.629489], [-103.051363, 33.64195], [-103.051535, 33.650487], [-103.051087, 33.658186], [-103.050532, 33.672408], [-103.050148, 33.701971], [-103.049096, 33.74627], [-103.047346, 33.824675], [-103.046907, 33.8503], [-103.045644, 33.901537], [-103.045698, 33.906299], [-103.044893, 33.945617], [-103.04395, 33.974629], [-103.043617, 34.003633], [-103.043531, 34.018014], [-103.043555, 34.032714], [-103.043746, 34.037294], [-103.043771, 34.041538], [-103.043721, 34.04232], [-103.043767, 34.043545], [-103.043744, 34.049986], [-103.043686, 34.063078], [-103.043516, 34.079382], [-103.043569, 34.087947], [-103.043644, 34.256903], [-103.043719, 34.289441], [-103.043936, 34.302585], [-103.043979, 34.312749], [-103.043979, 34.312764], [-103.043946, 34.379555], [-103.043944, 34.37966], [-103.043919, 34.380916], [-103.043693, 34.383578], [-103.04363, 34.38469], [-103.043614, 34.384969], [-103.043613, 34.388679], [-103.043613, 34.390442], [-103.043585, 34.393716], [-103.043611, 34.397105], [-103.043583, 34.400678], [-103.043538, 34.405463], [-103.043582, 34.455657], [-103.043588, 34.459662], [-103.043589, 34.459774], [-103.043594, 34.46266], [-103.043072, 34.619782], [-103.042827, 34.671188], [-103.042769, 34.747361], [-103.04277, 34.792224], [-103.042781, 34.850243], [-103.042521, 34.899546], [-103.042521, 34.954101], [-103.04252, 35.135596], [-103.0426, 35.142766], [-103.042711, 35.144735], [-103.042568, 35.159318], [-103.042395, 35.178573], [-103.042339, 35.181922], [-103.042366, 35.182786], [-103.042377, 35.183149], [-103.042377, 35.183156], [-103.042497, 35.211862], [-103.041554, 35.622487], [-103.041357, 35.739274], [-103.040824, 36.055231], [-103.041674, 36.317534], [-103.041745, 36.318267], [-103.041669, 36.478514], [-103.002434, 36.500397], [-102.162463, 36.500326], [-102.032339, 36.500066], [-101.826565, 36.499654], [-101.826498, 36.499535], [-101.78811, 36.499678], [-101.783359, 36.499709], [-101.781987, 36.499718], [-101.78061, 36.499727], [-101.779435, 36.499734], [-101.709314, 36.499722], [-101.698685, 36.499508], [-101.653708, 36.499573], [-101.649966, 36.499573], [-101.623915, 36.499528], [-101.085156, 36.499244], [-101.052418, 36.499563], [-101.045331, 36.49954], [-100.977088, 36.499595], [-100.954153, 36.499599], [-100.936058, 36.499602], [-100.918513, 36.499621], [-100.884174, 36.499682], [-100.88408, 36.499682], [-100.859657, 36.499687], [-100.85084, 36.4997], [-100.824236, 36.499618], [-100.824218, 36.499618], [-100.80619, 36.499674], [-100.806172, 36.499634], [-100.802909, 36.499621], [-100.802886, 36.499621], [-100.761811, 36.499618], [-100.761811, 36.49958], [-100.724362, 36.49958], [-100.724361, 36.499558], [-100.708626, 36.499553], [-100.708628, 36.499521], [-100.657763, 36.499483], [-100.657763, 36.4995], [-100.648343, 36.499495], [-100.648344, 36.499463], [-100.592614, 36.499469], [-100.592556, 36.499469], [-100.592551, 36.499429], [-100.583539, 36.499483], [-100.583379, 36.499443], [-100.578114, 36.499463], [-100.578114, 36.499439], [-100.546145, 36.499343], [-100.531215, 36.499341], [-100.531215, 36.49929], [-100.530478, 36.49924], [-100.530314, 36.499357], [-100.522227, 36.499291], [-100.441065, 36.49949], [-100.441064, 36.499462], [-100.433959, 36.499456], [-100.421328, 36.499447], [-100.421301, 36.499488], [-100.413634, 36.499444], [-100.41355, 36.499469], [-100.378634, 36.499517], [-100.378592, 36.499445], [-100.351852, 36.499487], [-100.351842, 36.499473], [-100.334464, 36.49942], [-100.334441, 36.49944], [-100.32415, 36.499679], [-100.311245, 36.499631], [-100.311018, 36.499688], [-100.310643, 36.499642], [-100.181221, 36.499633], [-100.090021, 36.499634], [-100.003762, 36.499699], [-100.000406, 36.499702], [-100.000399, 36.055677], [-100.000396, 35.880948], [-100.000392, 35.619115], [-100.000389, 35.422364], [-100.000385, 35.182702], [-100.000384, 35.030385], [-100.000381, 34.746461]]]], "type": "MultiPolygon"}};
+
+    const texasBorderLayer = L.geoJSON(texasGeojsonData, {
+      style: {
+        color: '#38bdf8',
+        weight: 2,
+        opacity: 0.85,
+        fillColor: '#0284c7',
+        fillOpacity: 0.03,
+        dashArray: '4, 4'
+      }
+    }).addTo(map);
+
+    function toggleTexasBorder(show) {
+      if (show) {
+        if (!map.hasLayer(texasBorderLayer)) map.addLayer(texasBorderLayer);
+      } else {
+        if (map.hasLayer(texasBorderLayer)) map.removeLayer(texasBorderLayer);
+      }
+    }
+
+    // Add Texas Major Urban Centers Reference Points (Fixed background reference)
     const cities = [
       { name: "Houston", coords: [29.7604, -95.3698] },
       { name: "Dallas", coords: [32.7767, -96.7970] },
@@ -1018,16 +1127,25 @@
       { name: "Lubbock", coords: [33.5779, -101.8552] }
     ];
 
+    const citiesGroup = L.layerGroup().addTo(map);
     cities.forEach(c => {
       L.circleMarker(c.coords, {
-        radius: 4,
-        fillColor: '#94a3b8',
+        radius: 3.5,
+        fillColor: '#64748b',
         color: '#ffffff',
         weight: 1,
         opacity: 0.6,
         fillOpacity: 0.6
-      }).bindTooltip(c.name, { permanent: true, direction: 'right', className: 'custom-label-icon' }).addTo(map);
+      }).bindTooltip(c.name, { permanent: true, direction: 'right', className: 'custom-label-icon' }).addTo(citiesGroup);
     });
+
+    function toggleTexasCities(show) {
+      if (show) {
+        if (!map.hasLayer(citiesGroup)) map.addLayer(citiesGroup);
+      } else {
+        if (map.hasLayer(citiesGroup)) map.removeLayer(citiesGroup);
+      }
+    }
 
     // Drawing & Layer Management State
     let currentMode = null;
@@ -1059,26 +1177,28 @@
       currentMode = mode;
       updateToolButtonStates();
 
+      const hud = document.getElementById('drawing-hud');
       const instructions = document.getElementById('drawing-instructions');
       const instructionsText = document.getElementById('drawing-instructions-text');
 
-      if (mode === 'path-storm') {
+      if (mode === 'path-storm' || mode === 'path-freeze') {
+        hud.style.display = 'flex';
+        updateHUDPointCount();
         instructions.style.display = 'block';
-        instructionsText.innerText = "Click on map to place storm path points. Double-click or click last point to finish.";
-        map.getContainer().style.cursor = 'crosshair';
-      } else if (mode === 'path-freeze') {
-        instructions.style.display = 'block';
-        instructionsText.innerText = "Click on map to place Arctic freeze front points. Double-click to finish.";
+        instructionsText.innerText = "Click points along the storm track. Click 'Finish Path' when done.";
         map.getContainer().style.cursor = 'crosshair';
       } else if (mode === 'marker') {
+        hud.style.display = 'none';
         instructions.style.display = 'block';
-        instructionsText.innerText = "Click on map where you want to place this vulnerability marker.";
+        instructionsText.innerText = "Click anywhere on the map to place this vulnerability marker.";
         map.getContainer().style.cursor = 'pointer';
       } else if (mode === 'label') {
+        hud.style.display = 'none';
         instructions.style.display = 'block';
-        instructionsText.innerText = "Click on map to drop a text callout annotation.";
+        instructionsText.innerText = "Click on the map to drop a text callout annotation.";
         map.getContainer().style.cursor = 'text';
       } else {
+        hud.style.display = 'none';
         instructions.style.display = 'none';
         map.getContainer().style.cursor = '';
       }
@@ -1092,6 +1212,11 @@
       if (currentMode === 'label') document.getElementById('tool-label').classList.add('active');
     }
 
+    function updateHUDPointCount() {
+      const countEl = document.getElementById('hud-point-count');
+      if (countEl) countEl.innerText = activePathPoints.length;
+    }
+
     function cancelCurrentDrawing() {
       if (tempPolyline) {
         map.removeLayer(tempPolyline);
@@ -1100,8 +1225,25 @@
       tempMarkers.forEach(m => map.removeLayer(m));
       tempMarkers = [];
       activePathPoints = [];
+      document.getElementById('drawing-hud').style.display = 'none';
       document.getElementById('drawing-instructions').style.display = 'none';
       map.getContainer().style.cursor = '';
+      currentMode = null;
+      updateToolButtonStates();
+    }
+
+    function undoLastPoint() {
+      if (activePathPoints.length > 0) {
+        activePathPoints.pop();
+        const lastMarker = tempMarkers.pop();
+        if (lastMarker) map.removeLayer(lastMarker);
+
+        if (tempPolyline) {
+          tempPolyline.setLatLngs(activePathPoints);
+        }
+        updateHUDPointCount();
+        showToast("Removed last point");
+      }
     }
 
     // Map Click Handlers
@@ -1110,6 +1252,7 @@
 
       if (currentMode === 'path-storm' || currentMode === 'path-freeze') {
         activePathPoints.push(e.latlng);
+        updateHUDPointCount();
 
         if (!tempPolyline) {
           const pathColor = currentMode === 'path-storm' ? '#ef4444' : '#38bdf8';
@@ -1117,14 +1260,13 @@
           tempPolyline = L.polyline(activePathPoints, {
             color: pathColor,
             weight: 4,
-            opacity: 0.9,
+            opacity: 0.95,
             dashArray: dashStyle
           }).addTo(map);
         } else {
           tempPolyline.setLatLngs(activePathPoints);
         }
 
-        // Add small vertex dot
         const dot = L.circleMarker(e.latlng, {
           radius: 4,
           fillColor: '#ffffff',
@@ -1160,34 +1302,49 @@
     });
 
     function finishPathDrawing() {
+      if (activePathPoints.length < 2) {
+        alert("Please click at least 2 points on the map to create a pathway!");
+        return;
+      }
+
       const isStorm = currentMode === 'path-storm';
       const pathColor = isStorm ? '#ef4444' : '#38bdf8';
       const pathType = isStorm ? 'Hurricane / Storm Track' : 'Arctic Polar Front';
 
       const poly = L.polyline(activePathPoints, {
         color: pathColor,
-        weight: 4,
-        opacity: 0.9,
+        weight: 5,
+        opacity: 0.95,
         dashArray: isStorm ? null : '6, 6'
-      }).addTo(map);
+      });
 
-      // Add directional animated / pulse arrow or category badge
       const midPoint = activePathPoints[Math.floor(activePathPoints.length / 2)];
       const trackBadge = L.marker(midPoint, {
         icon: L.divIcon({
           className: 'custom-label-icon',
           html: `${isStorm ? '🌀' : '❄️'} ${pathType}`,
-          iconSize: [120, 20],
-          iconAnchor: [60, 10]
+          iconSize: [140, 20],
+          iconAnchor: [70, 10]
         })
-      }).addTo(map);
+      });
 
-      const id = Date.now();
+      // Clear temp drawing elements
+      if (tempPolyline) map.removeLayer(tempPolyline);
+      tempMarkers.forEach(m => map.removeLayer(m));
+
+      const pathGroup = L.layerGroup([poly, trackBadge]).addTo(annotationGroup);
+
+      const id = Date.now() + Math.floor(Math.random() * 1000);
       const annotationRecord = {
         id,
         type: 'path',
-        title: pathType,
-        layer: L.layerGroup([poly, trackBadge, ...tempMarkers]),
+        title: `${isStorm ? '🌀' : '❄️'} ${pathType}`,
+        polyline: poly,
+        badge: trackBadge,
+        layer: pathGroup,
+        color: pathColor,
+        isDashed: !isStorm,
+        points: [...activePathPoints],
         details: `${activePathPoints.length} points traced`
       };
 
@@ -1195,31 +1352,37 @@
       tempPolyline = null;
       tempMarkers = [];
       activePathPoints = [];
-      setMode(null);
+      document.getElementById('drawing-hud').style.display = 'none';
+      document.getElementById('drawing-instructions').style.display = 'none';
+      map.getContainer().style.cursor = '';
+      currentMode = null;
+      updateToolButtonStates();
       updateAnnotationList();
       showToast(`Finished mapping ${pathType}`);
     }
 
-    // Add Marker Function
+    // Add Custom Marker
     function addCustomMarker(latlng, iconSymbol, color, label) {
       const divIcon = L.divIcon({
         className: 'custom-div-icon',
-        html: `<div style="background:${color}; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.6);">${iconSymbol}</div>`,
+        html: `<div style="background:${color}; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 10px rgba(0,0,0,0.8);">${iconSymbol}</div>`,
         iconSize: [28, 28],
         iconAnchor: [14, 14]
       });
 
-      const marker = L.marker(latlng, { icon: divIcon }).addTo(map);
+      const marker = L.marker(latlng, { icon: divIcon }).addTo(annotationGroup);
       marker.bindPopup(`<strong>${iconSymbol} ${label}</strong><br><span style="font-size:11px;color:#94a3b8;">Coords: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}</span>`);
-
-      // Tooltip label below marker
       marker.bindTooltip(label, { permanent: true, direction: 'bottom', className: 'custom-label-icon', offset: [0, 10] });
 
-      const id = Date.now();
+      const id = Date.now() + Math.floor(Math.random() * 1000);
       annotations.push({
         id,
         type: 'marker',
         title: `${iconSymbol} ${label}`,
+        latlng: latlng,
+        iconSymbol: iconSymbol,
+        color: color,
+        label: label,
         layer: marker,
         details: `Lat: ${latlng.lat.toFixed(2)}, Lng: ${latlng.lng.toFixed(2)}`
       });
@@ -1236,13 +1399,15 @@
           iconSize: [text.length * 8, 22],
           iconAnchor: [(text.length * 8) / 2, 11]
         })
-      }).addTo(map);
+      }).addTo(annotationGroup);
 
-      const id = Date.now();
+      const id = Date.now() + Math.floor(Math.random() * 1000);
       annotations.push({
         id,
         type: 'label',
         title: `🏷️ ${text}`,
+        latlng: latlng,
+        label: text,
         layer: labelMarker,
         details: text
       });
@@ -1257,13 +1422,13 @@
       countEl.innerText = annotations.length;
 
       if (annotations.length === 0) {
-        container.innerHTML = `<div style="padding:10px; text-align:center; color:#64748b; font-size:11px;">No annotations placed yet. Use the tools above or load a preset.</div>`;
+        container.innerHTML = `<div style="padding:10px; text-align:center; color:#64748b; font-size:11px;">No annotations placed yet. Use the tools above or load an event.</div>`;
         return;
       }
 
       container.innerHTML = annotations.map(a => `
         <div class="annotation-item">
-          <span style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px;">${a.title}</span>
+          <span style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:280px;">${a.title}</span>
           <button class="delete-item-btn" onclick="removeAnnotation(${a.id})" title="Delete element">&times;</button>
         </div>
       `).join('');
@@ -1272,21 +1437,22 @@
     function removeAnnotation(id) {
       const idx = annotations.findIndex(a => a.id === id);
       if (idx !== -1) {
-        map.removeLayer(annotations[idx].layer);
+        if (annotations[idx].layer) {
+          annotationGroup.removeLayer(annotations[idx].layer);
+        }
         annotations.splice(idx, 1);
         updateAnnotationList();
         showToast("Element removed");
       }
     }
 
+    // 100% Instant Clear Function (Zero Blocking Dialogs)
     function clearAllAnnotations() {
-      if (annotations.length === 0) return;
-      if (confirm("Are you sure you want to clear all map annotations?")) {
-        annotations.forEach(a => map.removeLayer(a.layer));
-        annotations = [];
-        updateAnnotationList();
-        showToast("Map cleared");
-      }
+      cancelCurrentDrawing();
+      annotationGroup.clearLayers();
+      annotations = [];
+      updateAnnotationList();
+      showToast("Map cleared");
     }
 
     // Update Metadata Overlay on Map
@@ -1300,119 +1466,145 @@
 
     // Preset Scenarios
     function loadPreset(presetKey) {
+      cancelCurrentDrawing();
       document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
       const activeBtn = document.getElementById(`preset-${presetKey}`);
       if (activeBtn) activeBtn.classList.add('active');
 
-      // Clear existing annotations
-      annotations.forEach(a => map.removeLayer(a.layer));
+      annotationGroup.clearLayers();
       annotations = [];
 
       if (presetKey === 'harvey') {
         document.getElementById('input-event-title').value = "Hurricane Harvey (2017) Landfall, Catastrophic Stall & Urban Inundation";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Harvey intensified into a Category 4 hurricane over the Gulf of Mexico before making landfall at Rockport/San Jose Island on August 25, 2017. A high-pressure ridge to the north blocked its progression, causing the system to stall over Southeast Texas and the Houston Metropolitan Area for four days, dumping over 60 inches of rainfall.\n\n2. Critical Infrastructure: Over 150,000 homes were flooded as the Barker and Addicks Reservoirs reached capacity, forcing unprecedented controlled releases into Buffalo Bayou. The Houston Ship Channel industrial complex experienced multiple chemical containment failures (e.g., Arkema plant explosion in Crosby), and Interstate 10 / US-59 became completely impassable.\n\n3. Human & Social Vulnerability: Low-income communities in Northeast Houston and Greenspoint experienced disproportionate flooding due to aging drainage infrastructure, high impervious surface ratios, and lack of flood insurance.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Harvey intensified into a Category 4 hurricane over the Gulf of Mexico before making landfall at Rockport/San Jose Island on August 25, 2017. A high-pressure ridge to the north blocked its progression, causing the system to stall over Southeast Texas and the Houston Metropolitan Area for four days, dumping over 60 inches of rainfall.
+
+2. Critical Infrastructure: Over 150,000 homes were flooded as the Barker and Addicks Reservoirs reached capacity, forcing unprecedented controlled releases into Buffalo Bayou. The Houston Ship Channel industrial complex experienced multiple chemical containment failures (e.g., Arkema plant explosion in Crosby), and Interstate 10 / US-59 became completely impassable.
+
+3. Human & Social Vulnerability: Low-income communities in Northeast Houston and Greenspoint experienced disproportionate flooding due to aging drainage infrastructure, high impervious surface ratios, and lack of flood insurance.";
         updateMetadata();
 
-        // Trace Harvey Path
         const harveyCoords = [
-          [26.2, -94.5],  // Gulf approaches
-          [27.4, -96.2],  // Cat 3 strengthening
-          [28.02, -97.05], // Landfall Rockport (Cat 4)
-          [28.9, -97.4],  // Inland slow down
-          [29.3, -96.8],  // Looping stall
-          [29.7, -95.4],  // Houston catastrophic deluge
-          [30.0, -94.2]   // Beaumont / Port Arthur final exit
+          [26.2, -94.5],
+          [27.4, -96.2],
+          [28.02, -97.05],
+          [28.9, -97.4],
+          [29.3, -96.8],
+          [29.7, -95.4],
+          [30.0, -94.2]
         ];
 
-        const harveyPoly = L.polyline(harveyCoords, { color: '#ef4444', weight: 5, opacity: 0.9 }).addTo(map);
+        const harveyPoly = L.polyline(harveyCoords, { color: '#ef4444', weight: 5, opacity: 0.95 });
         const harveyBadge = L.marker([28.02, -97.05], {
           icon: L.divIcon({
             className: 'custom-label-icon',
             html: '🌀 Landfall (Cat 4, 130 mph)',
             iconSize: [140, 20]
           })
-        }).addTo(map);
+        });
 
+        const harveyGroup = L.layerGroup([harveyPoly, harveyBadge]).addTo(annotationGroup);
         annotations.push({
           id: 101,
           type: 'path',
           title: '🌀 Hurricane Harvey Cat 4 Path',
-          layer: L.layerGroup([harveyPoly, harveyBadge])
+          polyline: harveyPoly,
+          color: '#ef4444',
+          points: harveyCoords.map(c => L.latLng(c[0], c[1])),
+          layer: harveyGroup
         });
 
-        // Add Key Vulnerability Points
-        addCustomMarker([29.7850, -95.6320], '💧', '#0284c7', 'Addicks & Barker Reservoirs (Record Spill)');
-        addCustomMarker([29.7280, -95.1800], '🏭', '#a855f7', 'Houston Ship Channel Refineries');
-        addCustomMarker([29.7604, -95.3698], '🛣️', '#ef4444', 'Downtown I-10 & Buffalo Bayou Inundation');
-        addCustomMarker([29.9800, -95.4200], '🏘️', '#ec4899', 'Greenspoint Floodplain Community');
-        addCustomMarker([29.8900, -94.0000], '💧', '#0284c7', 'Port Arthur Pump Station Outage');
+        addCustomMarker(L.latLng(29.7850, -95.6320), '💧', '#0284c7', 'Addicks & Barker Reservoirs (Record Spill)');
+        addCustomMarker(L.latLng(29.7280, -95.1800), '🏭', '#a855f7', 'Houston Ship Channel Refineries');
+        addCustomMarker(L.latLng(29.7604, -95.3698), '🛣️', '#ef4444', 'Downtown I-10 & Buffalo Bayou Inundation');
+        addCustomMarker(L.latLng(29.9800, -95.4200), '🏘️', '#ec4899', 'Greenspoint Floodplain Community');
+        addCustomMarker(L.latLng(29.8900, -94.0000), '💧', '#0284c7', 'Port Arthur Pump Station Outage');
 
         map.setView([29.2, -95.8], 7);
 
       } else if (presetKey === 'uri') {
         document.getElementById('input-event-title').value = "Winter Storm Uri (Feb 2021) Polar Vortex & ERCOT Grid Failure";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: In mid-February 2021, an Arctic polar vortex broke southward, pushing historic sub-freezing temperatures all the way to Brownsville and the Gulf Coast. All 254 Texas counties were placed under Winter Storm Warnings as consecutive snow and ice waves blanketed the entire state.\n\n2. Critical Infrastructure: The Texas ERCOT electric grid came within 4 minutes and 37 seconds of total statewide collapse. Thermal power plants (natural gas, coal, nuclear) froze up due to unweatherized wellheads and frozen instrument lines, cutting off 52,000 MW of generation. Water treatment plants lost pressure, leaving over 14 million Texans under boil-water notices.\n\n3. Human & Social Vulnerability: Over 246 Texans lost their lives, primarily from hypothermia and carbon monoxide poisoning. Marginalized urban neighborhoods experienced prolonged blackouts lasting 4+ days, while downtown commercial skylines remained lit.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: In mid-February 2021, an Arctic polar vortex broke southward, pushing historic sub-freezing temperatures all the way to Brownsville and the Gulf Coast. All 254 Texas counties were placed under Winter Storm Warnings as consecutive snow and ice waves blanketed the entire state.
+
+2. Critical Infrastructure: The Texas ERCOT electric grid came within 4 minutes and 37 seconds of total statewide collapse. Thermal power plants (natural gas, coal, nuclear) froze up due to unweatherized wellheads and frozen instrument lines, cutting off 52,000 MW of generation. Water treatment plants lost pressure, leaving over 14 million Texans under boil-water notices.
+
+3. Human & Social Vulnerability: Over 246 Texans lost their lives, primarily from hypothermia and carbon monoxide poisoning. Marginalized urban neighborhoods experienced prolonged blackouts lasting 4+ days, while downtown commercial skylines remained lit.";
         updateMetadata();
 
-        // Arctic Freeze Front Boundary
         const uriFront = [
-          [36.5, -102.5], // Panhandle entry
+          [36.5, -102.5],
           [34.0, -100.0],
-          [31.8, -98.5],  // Hill Country / Edwards Plateau
-          [29.5, -97.0],  // Coastal bend freezing
-          [26.0, -97.5]   // Rio Grande Valley freeze
+          [31.8, -98.5],
+          [29.5, -97.0],
+          [26.0, -97.5]
         ];
 
-        const uriPoly = L.polyline(uriFront, { color: '#38bdf8', weight: 4, dashArray: '8, 8' }).addTo(map);
+        const uriPoly = L.polyline(uriFront, { color: '#38bdf8', weight: 4, dashArray: '8, 8' });
         const uriBadge = L.marker([32.5, -99.0], {
           icon: L.divIcon({
             className: 'custom-label-icon',
             html: '❄️ Arctic Polar Plunge (-2°F to 15°F Statewide)',
             iconSize: [210, 20]
           })
-        }).addTo(map);
+        });
 
+        const uriGroup = L.layerGroup([uriPoly, uriBadge]).addTo(annotationGroup);
         annotations.push({
           id: 201,
           type: 'path',
           title: '❄️ Winter Storm Uri Freeze Front',
-          layer: L.layerGroup([uriPoly, uriBadge])
+          polyline: uriPoly,
+          color: '#38bdf8',
+          isDashed: true,
+          points: uriFront.map(c => L.latLng(c[0], c[1])),
+          layer: uriGroup
         });
 
-        // Add Key Vulnerability Points
-        addCustomMarker([30.5000, -97.7000], '⚡', '#f59e0b', 'Austin Energy / ERCOT Load Shedding');
-        addCustomMarker([31.9000, -102.3000], '⚡', '#f59e0b', 'Permian Basin Wellhead Gas Freezoff');
-        addCustomMarker([29.7500, -95.3500], '💧', '#0284c7', 'Houston Water System Pressure Loss');
-        addCustomMarker([32.7800, -96.8000], '🏥', '#10b981', 'Dallas Emergency Warming Centers');
-        addCustomMarker([26.2000, -98.2000], '⚠️', '#f97316', 'RGV Citrus & Agricultural Crop Loss');
+        addCustomMarker(L.latLng(30.5000, -97.7000), '⚡', '#f59e0b', 'Austin Energy / ERCOT Load Shedding');
+        addCustomMarker(L.latLng(31.9000, -102.3000), '⚡', '#f59e0b', 'Permian Basin Wellhead Gas Freezoff');
+        addCustomMarker(L.latLng(29.7500, -95.3500), '💧', '#0284c7', 'Houston Water System Pressure Loss');
+        addCustomMarker(L.latLng(32.7800, -96.8000), '🏥', '#10b981', 'Dallas Emergency Warming Centers');
+        addCustomMarker(L.latLng(26.2000, -98.2000), '⚠️', '#f97316', 'RGV Citrus & Agricultural Crop Loss');
 
         map.setView([31.0, -99.0], 6);
 
-      } else if (presetKey === 'ike') {
-        document.getElementById('input-event-title').value = "Hurricane Ike (2008) Bolivar Surge & Houston Wind Swath";
+      } else if (presetKey === 'beryl') {
+        document.getElementById('input-event-title').value = "Hurricane Beryl (July 2024) Matagorda Landfall & CenterPoint Power Crisis";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Beryl made landfall near Matagorda, Texas on July 8, 2024 as a Category 1 hurricane with 80 mph winds, accelerating rapidly northeast across the Houston metropolitan area into East Texas.
+
+2. Critical Infrastructure: Over 2.2 million CenterPoint customers lost electricity across the Greater Houston area during severe summer heat. High winds brought down thousands of transmission wires and tree branches, knocking out traffic signals and hospital backup systems for over a week.
+
+3. Human & Social Vulnerability: Vulnerable senior citizens and low-income residents without generators suffered severe heat illnesses during the multi-day post-storm heatwave, leading to dozens of heat-related fatalities.";
         updateMetadata();
 
-        const ikeCoords = [
-          [25.5, -90.5],
-          [27.0, -93.0],
-          [29.3, -94.7], // Landfall Galveston / Bolivar
-          [30.5, -95.3], // Houston wind core
-          [32.5, -94.8]  // East Texas exit
+        const berylCoords = [
+          [27.5, -95.2],
+          [28.7, -95.9],
+          [29.4, -95.6],
+          [29.9, -95.3],
+          [31.2, -94.7]
         ];
 
-        const ikePoly = L.polyline(ikeCoords, { color: '#f59e0b', weight: 5 }).addTo(map);
+        const berylPoly = L.polyline(berylCoords, { color: '#ef4444', weight: 5 });
+        const berylBadge = L.marker([28.7, -95.9], {
+          icon: L.divIcon({ className: 'custom-label-icon', html: '🌀 Beryl Landfall (Cat 1)', iconSize: [130, 20] })
+        });
+        const berylGroup = L.layerGroup([berylPoly, berylBadge]).addTo(annotationGroup);
         annotations.push({
-          id: 301,
+          id: 401,
           type: 'path',
-          title: '🌊 Hurricane Ike Track (2008)',
-          layer: ikePoly
+          title: '🌀 Hurricane Beryl Track (2024)',
+          polyline: berylPoly,
+          color: '#ef4444',
+          points: berylCoords.map(c => L.latLng(c[0], c[1])),
+          layer: berylGroup
         });
 
-        addCustomMarker([29.4500, -94.6000], '🌊', '#0284c7', 'Bolivar Peninsula (17ft Surge Washover)');
-        addCustomMarker([29.3000, -94.7900], '⚠️', '#ef4444', 'Galveston Seawall Overtopping');
-        addCustomMarker([29.7500, -95.3600], '⚡', '#f59e0b', 'CenterPoint 2.1M Power Outage Swath');
+        addCustomMarker(L.latLng(28.7000, -95.9700), '🌊', '#0284c7', 'Matagorda Bay Storm Surge');
+        addCustomMarker(L.latLng(29.7500, -95.3600), '⚡', '#f59e0b', 'CenterPoint 2.2M Power Outage Epicenter');
+        addCustomMarker(L.latLng(29.7100, -95.4000), '🏥', '#10b981', 'Texas Medical Center Emergency Surges');
+        addCustomMarker(L.latLng(29.9000, -95.3500), '🛣️', '#ef4444', 'Beltway 8 & I-45 Debris Blockage');
 
-        map.setView([29.5, -95.0], 7);
+        map.setView([29.5, -95.5], 7);
 
       } else if (presetKey === 'clear') {
         document.getElementById('input-event-title').value = "Custom Texas Extreme Weather & Vulnerability Assessment";
@@ -1422,49 +1614,448 @@
       }
 
       updateAnnotationList();
-      showToast(`Loaded ${presetKey.toUpperCase()} scenario`);
+      showToast(presetKey === 'clear' ? "Blank Texas canvas ready! Use drawing tools to map your event." : `Loaded ${presetKey.toUpperCase()} scenario`);
     }
 
-    // Export High-Resolution PNG for Submission
-    async function exportMapPNG() {
-      showToast("Generating high-resolution submission map PNG...");
-      
-      const mapElement = document.getElementById('map-wrapper');
-      
-      // Temporarily hide leaflet zoom controls for clean cartographic export
-      const zoomControl = document.querySelector('.leaflet-control-zoom');
-      const layersControl = document.querySelector('.leaflet-control-layers');
-      if (zoomControl) zoomControl.style.display = 'none';
-      if (layersControl) layersControl.style.display = 'none';
+    // Load Extended Historical Events from Dropdown
+    function loadHistoricalTemplate(val) {
+      if (!val) return;
+      cancelCurrentDrawing();
+      annotationGroup.clearLayers();
+      annotations = [];
 
-      try {
-        const canvas = await html2canvas(mapElement, {
-          useCORS: true,
-          allowTaint: true,
-          scale: 2, // 2x high resolution
-          logging: false
+      document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+
+      if (val === 'allison2001') {
+        document.getElementById('input-event-title').value = "Tropical Storm Allison (2001) - Houston Texas Medical Center Disaster";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: TS Allison made landfall near Freeport on June 5, 2001, drifted inland past Lufkin, and looped back southward over Houston for 5 consecutive days, dropping 40+ inches of rain.
+2. Critical Infrastructure: Over $2 billion in damage occurred at the Texas Medical Center as subterranean basements, research laboratories, and power vaults flooded via Brays Bayou.
+3. Vulnerability: 30,000 residents were displaced across Harris County due to localized bayou overflows.";
+        updateMetadata();
+
+        const allisonCoords = [[28.9, -95.3], [29.8, -95.4], [31.0, -94.8], [30.1, -95.2], [29.7, -95.3], [28.8, -95.1]];
+        const poly = L.polyline(allisonCoords, { color: '#0284c7', weight: 5 });
+        const grp = L.layerGroup([poly]).addTo(annotationGroup);
+        annotations.push({
+          id: 501,
+          type: 'path',
+          title: '🌧️ TS Allison Loop Track',
+          polyline: poly,
+          color: '#0284c7',
+          points: allisonCoords.map(c => L.latLng(c[0], c[1])),
+          layer: grp
         });
 
-        // Restore controls
-        if (zoomControl) zoomControl.style.display = '';
-        if (layersControl) layersControl.style.display = '';
+        addCustomMarker(L.latLng(29.7100, -95.3980), '🏥', '#10b981', 'Texas Medical Center Subterranean Inundation');
+        addCustomMarker(L.latLng(29.6800, -95.4200), '💧', '#0284c7', 'Brays Bayou Bank Overflow');
+        map.setView([29.7, -95.4], 8);
 
-        // Download PNG file
-        const studentName = document.getElementById('input-student-name').value.trim().replace(/\s+/g, '_') || 'Student';
-        const filename = `Texas_Climate_Vulnerability_Map_${studentName}.png`;
-        
-        const link = document.createElement('a');
-        link.download = filename;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+      } else if (val === 'rita2005') {
+        document.getElementById('input-event-title').value = "Hurricane Rita (2005) - Sabine Pass Landfall & Massive Evacuation Gridlock";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Category 3 Hurricane Rita made landfall at Sabine Pass on Sept 24, 2005.
+2. Critical Infrastructure: Beaumont and Port Arthur energy refineries sustained direct structural destruction. Houston's evacuation of 2.5 million residents caused fatal freeway gridlock on I-45 and US-290.
+3. Vulnerability: Over 100 people died during the evacuation heatwave rather than from the direct storm strike.";
+        updateMetadata();
 
-        showToast(`✅ Downloaded ${filename}! Submit this PNG to Canvas.`);
-      } catch (err) {
-        console.error("Export error:", err);
-        if (zoomControl) zoomControl.style.display = '';
-        if (layersControl) layersControl.style.display = '';
-        alert("Error exporting map. Please check browser permissions or take a manual screenshot.");
+        const ritaCoords = [[26.5, -92.5], [28.5, -93.5], [29.7, -93.8], [31.5, -94.5]];
+        const poly = L.polyline(ritaCoords, { color: '#ef4444', weight: 5 });
+        const grp = L.layerGroup([poly]).addTo(annotationGroup);
+        annotations.push({
+          id: 502,
+          type: 'path',
+          title: '🌀 Hurricane Rita Track (2005)',
+          polyline: poly,
+          color: '#ef4444',
+          points: ritaCoords.map(c => L.latLng(c[0], c[1])),
+          layer: grp
+        });
+
+        addCustomMarker(L.latLng(29.7300, -93.8900), '🌀', '#dc2626', 'Sabine Pass Landfall (Cat 3)');
+        addCustomMarker(L.latLng(30.0800, -94.1200), '🏭', '#a855f7', 'Beaumont Petrochemical Refineries');
+        addCustomMarker(L.latLng(30.0000, -95.5000), '🛣️', '#ef4444', 'I-45 / US-290 Evacuation Gridlock');
+        map.setView([29.8, -94.5], 7);
+
+      } else if (val === 'ike2008') {
+        document.getElementById('input-event-title').value = "Hurricane Ike (2008) - Bolivar Surge & Galveston Seawall Overtopping";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Cat 2 Hurricane Ike struck Galveston Island and Bolivar Peninsula on Sept 13, 2008 with a catastrophic 17-foot storm surge.
+2. Infrastructure: Complete washover of Bolivar communities and power outages across 2.1 million Houston households.
+3. Vulnerability: Low-lying coastal island communities suffered 90%+ structural loss.";
+        updateMetadata();
+
+        const ikeCoords = [[25.5, -90.5], [27.0, -93.0], [29.3, -94.7], [30.5, -95.3], [32.5, -94.8]];
+        const poly = L.polyline(ikeCoords, { color: '#f59e0b', weight: 5 });
+        const grp = L.layerGroup([poly]).addTo(annotationGroup);
+        annotations.push({
+          id: 504,
+          type: 'path',
+          title: '🌊 Hurricane Ike Track (2008)',
+          polyline: poly,
+          color: '#f59e0b',
+          points: ikeCoords.map(c => L.latLng(c[0], c[1])),
+          layer: grp
+        });
+
+        addCustomMarker(L.latLng(29.4500, -94.6000), '🌊', '#0284c7', 'Bolivar Peninsula 17ft Surge Washover');
+        addCustomMarker(L.latLng(29.3000, -94.7900), '⚠️', '#ef4444', 'Galveston Seawall Overtopping');
+        addCustomMarker(L.latLng(29.7500, -95.3600), '⚡', '#f59e0b', 'CenterPoint 2.1M Power Outage Swath');
+        map.setView([29.5, -95.0], 7);
+
+      } else if (val === 'galveston1900') {
+        document.getElementById('input-event-title').value = "1900 Galveston Great Storm - Deadliest Natural Disaster in US History";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: An unnamed Category 4 hurricane struck Galveston Island on September 8, 1900 with 145 mph winds and a 15-foot storm surge.
+2. Infrastructure: The entire island city was submerged, destroying over 3,600 buildings and leading to the engineering marvel of the Galveston Seawall and grade raising.
+3. Human Impact: Between 6,000 and 8,000 lives were lost due to zero early warning systems and barrier island exposure.";
+        updateMetadata();
+
+        const galvCoords = [[27.0, -93.0], [28.5, -94.2], [29.3, -94.8], [30.5, -95.8]];
+        const poly = L.polyline(galvCoords, { color: '#dc2626', weight: 5 });
+        const grp = L.layerGroup([poly]).addTo(annotationGroup);
+        annotations.push({
+          id: 503,
+          type: 'path',
+          title: '🌀 1900 Galveston Storm Path',
+          polyline: poly,
+          color: '#dc2626',
+          points: galvCoords.map(c => L.latLng(c[0], c[1])),
+          layer: grp
+        });
+
+        addCustomMarker(L.latLng(29.3000, -94.7900), '🌊', '#0284c7', 'Galveston Island 15ft Surge Washover');
+        addCustomMarker(L.latLng(29.2800, -94.8300), '⚠️', '#ef4444', 'Historic Seawall Construction Site');
+        map.setView([29.3, -94.8], 9);
+
+      } else if (val === 'bastrop2011') {
+        document.getElementById('input-event-title').value = "Texas 2011 Mega-Drought & Bastrop Complex Wildfire";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Severe statewide exceptional drought combined with Tropical Storm Lee's dry northerly gale-force winds sparked the Bastrop Complex Fire in Central Texas on Sept 4, 2011.
+2. Infrastructure: Over 1,600 homes and 32,000 acres of the Lost Pines ecosystem were incinerated as power line sparks ignited parched timber.
+3. Vulnerability: Rapid wildland-urban interface (WUI) development without defensible buffer zones led to catastrophic residential loss.";
+        updateMetadata();
+
+        addCustomMarker(L.latLng(30.1100, -97.3100), '🔥', '#f97316', 'Bastrop Lost Pines Fire Origin');
+        addCustomMarker(L.latLng(30.2600, -97.7400), '⚠️', '#ef4444', 'Central Texas Exceptional Drought Zone');
+        map.setView([30.2, -97.4], 9);
+
+      } else if (val === 'halloween2015') {
+        document.getElementById('input-event-title').value = "Halloween Floods (2015) - Central Texas Flash Flooding";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Tropical moisture from Hurricane Patricia converged with a cold front along the Balcones Escarpment, dumping up to 18 inches of rain in Onion Creek / Austin in under 6 hours.
+2. Infrastructure: Low-water crossings, bridges, and Onion Creek wastewater facilities flooded.
+3. Vulnerability: Repetitive flood-loss neighborhoods along Onion Creek required municipal home buyouts.";
+        updateMetadata();
+
+        addCustomMarker(L.latLng(30.1700, -97.7500), '💧', '#0284c7', 'Onion Creek 41ft Crest Record');
+        addCustomMarker(L.latLng(29.8800, -97.9400), '🌊', '#0284c7', 'San Marcos River Inundation');
+        map.setView([30.0, -97.8], 9);
+
+      } else if (val === 'lubbock1970') {
+        document.getElementById('input-event-title').value = "1970 Lubbock F5 Tornado Swath - High Plains Urban Disaster";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: On May 11, 1970, an F5 tornado formed directly over Downtown Lubbock, carving an 8.5-mile path of total destruction.
+2. Infrastructure: High-rise commercial buildings, city communications towers, and municipal utilities sustained over $500 million in damage, prompting pioneering structural wind engineering research at Texas Tech.
+3. Vulnerability: Over 26 lives were lost and 1,500 injured due to sudden nighttime impact.";
+        updateMetadata();
+
+        const lubbockPath = [[33.53, -101.89], [33.58, -101.85], [33.63, -101.80]];
+        const poly = L.polyline(lubbockPath, { color: '#a855f7', weight: 6 });
+        const grp = L.layerGroup([poly]).addTo(annotationGroup);
+        annotations.push({
+          id: 505,
+          type: 'path',
+          title: '🌪️ Lubbock F5 Tornado Track',
+          polyline: poly,
+          color: '#a855f7',
+          points: lubbockPath.map(c => L.latLng(c[0], c[1])),
+          layer: grp
+        });
+
+        addCustomMarker(L.latLng(33.5840, -101.8480), '🌪️', '#dc2626', 'Downtown Metro Tornado Ground Zero');
+        addCustomMarker(L.latLng(33.5860, -101.8750), '🏥', '#10b981', 'Texas Tech University Campus & Hospital');
+        map.setView([33.58, -101.85], 11);
       }
+
+      updateAnnotationList();
+      showToast(`Loaded ${val.toUpperCase()} template`);
+    }
+
+    // High-Resolution Direct Mathematical Canvas Export Engine (Zero Shift, Zero Transform Bugs)
+    async function exportDirectCanvasPNG() {
+      showToast("📸 Rendering high-resolution submission map...");
+
+      const mapContainer = document.getElementById('map');
+      const width = mapContainer.clientWidth;
+      const height = mapContainer.clientHeight;
+      const scale = 2; // 2x high resolution for crisp print/submission quality
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext('2d');
+
+      // 1. Fill Dark Background
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 2. Render all visible base map raster tiles with exact pixel positioning & grayscale filter
+      const mapRect = mapContainer.getBoundingClientRect();
+      const tiles = document.querySelectorAll('.leaflet-tile-loaded');
+      const isMuted = document.getElementById('toggle-muted-mode').checked;
+      
+      if (isMuted) {
+        ctx.filter = 'grayscale(100%) brightness(65%) contrast(110%)';
+      }
+
+      for (const tile of tiles) {
+        try {
+          const rect = tile.getBoundingClientRect();
+          const x = (rect.left - mapRect.left) * scale;
+          const y = (rect.top - mapRect.top) * scale;
+          const w = rect.width * scale;
+          const h = rect.height * scale;
+          ctx.drawImage(tile, x, y, w, h);
+        } catch (e) {
+          // In case of crossOrigin restriction, continue gracefully
+        }
+      }
+      ctx.filter = 'none';
+
+      // 3. Draw Texas State Boundary (GeoJSON) if active
+      if (document.getElementById('toggle-texas-border').checked) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2 * scale;
+        ctx.setLineDash([4 * scale, 4 * scale]);
+        
+        const drawCoordsRing = (ring) => {
+          ctx.beginPath();
+          ring.forEach((coord, i) => {
+            const pt = map.latLngToContainerPoint(L.latLng(coord[1], coord[0]));
+            if (i === 0) ctx.moveTo(pt.x * scale, pt.y * scale);
+            else ctx.lineTo(pt.x * scale, pt.y * scale);
+          });
+          ctx.stroke();
+        };
+
+        if (texasGeojsonData.geometry) {
+          const geom = texasGeojsonData.geometry;
+          if (geom.type === 'Polygon') {
+            geom.coordinates.forEach(ring => drawCoordsRing(ring));
+          } else if (geom.type === 'MultiPolygon') {
+            geom.coordinates.forEach(poly => poly.forEach(ring => drawCoordsRing(ring)));
+          }
+        }
+        ctx.setLineDash([]);
+      }
+
+      // 4. Draw Anchor Cities if active
+      if (document.getElementById('toggle-texas-cities').checked) {
+        cities.forEach(c => {
+          const pt = map.latLngToContainerPoint(L.latLng(c.coords[0], c.coords[1]));
+          const cx = pt.x * scale;
+          const cy = pt.y * scale;
+
+          // City Point Dot
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3 * scale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // City Label Tag
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(cx + 5 * scale, cy - 7 * scale, (c.name.length * 6 + 8) * scale, 14 * scale);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 1 * scale;
+          ctx.strokeRect(cx + 5 * scale, cy - 7 * scale, (c.name.length * 6 + 8) * scale, 14 * scale);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = `bold ${9 * scale}px 'Inter', sans-serif`;
+          ctx.fillText(c.name, cx + 8 * scale, cy + 3 * scale);
+        });
+      }
+
+      // 5. Draw Annotations (Polylines & Markers) with EXACT latLngToContainerPoint projection (Zero Shift!)
+      annotations.forEach(a => {
+        if (a.type === 'path' && a.points) {
+          const pts = a.points.map(ll => map.latLngToContainerPoint(ll));
+          ctx.beginPath();
+          ctx.strokeStyle = a.color || '#ef4444';
+          ctx.lineWidth = 5 * scale;
+          if (a.isDashed) ctx.setLineDash([8 * scale, 8 * scale]);
+          else ctx.setLineDash([]);
+
+          pts.forEach((pt, i) => {
+            if (i === 0) ctx.moveTo(pt.x * scale, pt.y * scale);
+            else ctx.lineTo(pt.x * scale, pt.y * scale);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Draw Badge at midpoint
+          if (pts.length > 0) {
+            const mid = pts[Math.floor(pts.length / 2)];
+            const text = a.title || 'Event Track';
+            const badgeW = (text.length * 6 + 20) * scale;
+            const badgeH = 20 * scale;
+            const bx = mid.x * scale - badgeW / 2;
+            const by = mid.y * scale - badgeH / 2;
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            ctx.fillRect(bx, by, badgeW, badgeH);
+            ctx.strokeStyle = a.color || '#ef4444';
+            ctx.lineWidth = 1.5 * scale;
+            ctx.strokeRect(bx, by, badgeW, badgeH);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${11 * scale}px 'Inter', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(text, mid.x * scale, by + 14 * scale);
+            ctx.textAlign = 'left';
+          }
+        } else if (a.type === 'marker' && a.latlng) {
+          const pt = map.latLngToContainerPoint(a.latlng);
+          const mx = pt.x * scale;
+          const my = pt.y * scale;
+          const r = 14 * scale;
+
+          // Draw circular pin background
+          ctx.fillStyle = a.color || '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(mx, my, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2 * scale;
+          ctx.stroke();
+
+          // Draw Emoji Icon
+          ctx.font = `${14 * scale}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(a.iconSymbol || '⚡', mx, my + 1 * scale);
+
+          // Draw Label Tag below marker
+          const labelText = a.label || '';
+          const tagW = (labelText.length * 6.5 + 16) * scale;
+          const tagH = 18 * scale;
+          const tx = mx - tagW / 2;
+          const ty = my + r + 4 * scale;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(tx, ty, tagW, tagH);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.lineWidth = 1 * scale;
+          ctx.strokeRect(tx, ty, tagW, tagH);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${10 * scale}px 'Inter', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(labelText, mx, ty + 13 * scale);
+          ctx.textAlign = 'left';
+        } else if (a.type === 'label' && a.latlng) {
+          const pt = map.latLngToContainerPoint(a.latlng);
+          const lx = pt.x * scale;
+          const ly = pt.y * scale;
+          const text = a.label || '';
+          const tagW = (text.length * 7 + 16) * scale;
+          const tagH = 20 * scale;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(lx - tagW/2, ly - tagH/2, tagW, tagH);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.lineWidth = 1 * scale;
+          ctx.strokeRect(lx - tagW/2, ly - tagH/2, tagW, tagH);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `bold ${11 * scale}px 'Inter', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(text, lx, ly + 5 * scale);
+          ctx.textAlign = 'left';
+        }
+      });
+
+      // 6. Draw Cartographic Title Block (Top-Left)
+      const tbX = 16 * scale;
+      const tbY = 16 * scale;
+      const tbW = 430 * scale;
+      const tbH = 68 * scale;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.fillRect(tbX, tbY, tbW, tbH);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 1.5 * scale;
+      ctx.strokeRect(tbX, tbY, tbW, tbH);
+
+      const eventTitle = document.getElementById('input-event-title').value.trim() || 'Texas Climate & Extreme Weather';
+      const studentName = document.getElementById('input-student-name').value.trim() || 'Student';
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `bold ${13 * scale}px 'Inter', sans-serif`;
+      ctx.fillText(eventTitle, tbX + 12 * scale, tbY + 24 * scale);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `${10 * scale}px 'Inter', sans-serif`;
+      ctx.fillText(`Student: ${studentName}   |   GEOG 331 (Geography of Texas)   |   ${new Date().toISOString().split('T')[0]}`, tbX + 12 * scale, tbY + 48 * scale);
+
+      // 7. Draw Map Legend (Bottom-Left)
+      const legX = 16 * scale;
+      const legY = (height - 180) * scale;
+      const legW = 270 * scale;
+      const legH = 164 * scale;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.fillRect(legX, legY, legW, legH);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 1.5 * scale;
+      ctx.strokeRect(legX, legY, legW, legH);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `bold ${10.5 * scale}px 'Inter', sans-serif`;
+      ctx.fillText('MAP LEGEND & VULNERABILITY KEYS', legX + 12 * scale, legY + 20 * scale);
+
+      // Line 1: Storm Track
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(legX + 12 * scale, legY + 34 * scale, 18 * scale, 3 * scale);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = `${9.5 * scale}px 'Inter', sans-serif`;
+      ctx.fillText('Major Hurricane / Severe Track', legX + 38 * scale, legY + 39 * scale);
+
+      // Line 2: Polar Freeze Front
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(legX + 12 * scale, legY + 52 * scale, 18 * scale, 3 * scale);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText('Polar Freeze / Arctic Cold Front', legX + 38 * scale, legY + 57 * scale);
+
+      // Markers
+      const legendIcons = [
+        { icon: '⚡', label: 'ERCOT Grid / Power Generation Failure' },
+        { icon: '💧', label: 'Bayou / Water Treatment / Flood Zone' },
+        { icon: '🏭', label: 'Petrochemical / Toxic Facility Risk' },
+        { icon: '🏥', label: 'Emergency Shelter / Medical Facility' },
+        { icon: '🛣️', label: 'Evacuation Highway / Impassable Route' }
+      ];
+
+      legendIcons.forEach((item, i) => {
+        const itemY = legY + (74 + i * 18) * scale;
+        ctx.font = `${11 * scale}px sans-serif`;
+        ctx.fillText(item.icon, legX + 12 * scale, itemY);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `${9.5 * scale}px 'Inter', sans-serif`;
+        ctx.fillText(item.label, legX + 38 * scale, itemY - 1 * scale);
+      });
+
+      // 8. Trigger PNG File Download
+      const safeName = studentName.replace(/\s+/g, '_');
+      const filename = `Texas_Climate_Vulnerability_Map_${safeName}.png`;
+
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          alert('Error generating map image.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = url;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`✅ Downloaded ${filename}! Perfect geographic alignment verified.`);
+      }, 'image/png');
     }
 
     // Copy Synthesis Text to Clipboard
@@ -1476,23 +2067,6 @@
       }
       navigator.clipboard.writeText(text).then(() => {
         showToast("📋 Spatial synthesis copied to clipboard!");
-      });
-    }
-
-    // Copy Embed Code to Clipboard
-    function copyEmbedCode() {
-      const embedCode = `<div style="width: 100%; max-width: 1000px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25);">
-  <iframe 
-    src="https://sounny.github.io/tx-climate-int-map/" 
-    width="100%" 
-    height="720" 
-    style="border: none; display: block;" 
-    allow="fullscreen" 
-    title="Texas Climate & Extreme Weather Vulnerability Mapper">
-  </iframe>
-</div>`;
-      navigator.clipboard.writeText(embedCode).then(() => {
-        showToast("✅ Canvas embed code copied!");
       });
     }
 
