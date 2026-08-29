@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Texas Climate & Extreme Weather Vulnerability Mapper | GEOG 331</title>
+  
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- html2canvas for High-Res PNG Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --tsu-maroon: #6c1d28;
+      --tsu-maroon-dark: #4e121b;
+      --tsu-maroon-light: #8e2b3b;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --hazard-red: #ef4444;
+      --freeze-blue: #38bdf8;
+      --warning-amber: #f59e0b;
+      --success-green: #10b981;
+      --purple-infra: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--slate-900);
+      color: var(--slate-100);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Navigation / Header */
+    header {
+      background: linear-gradient(135deg, var(--tsu-maroon-dark) 0%, #1e1b4b 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 1000;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tsu-badge {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .header-title h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .header-title p {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      outline: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    /* Main Content Layout */
+    .app-container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Map View Container */
+    #map-wrapper {
+      flex: 1;
+      position: relative;
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Map Canvas Overlay Header (For PNG Export) */
+    .map-title-block {
+      position: absolute;
+      top: 14px;
+      left: 60px;
+      z-index: 500;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 10px 16px;
+      max-width: 440px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+    }
+
+    .map-title-block h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+
+    .map-title-block .meta {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      gap: 12px;
+    }
+
+    .map-title-block .meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Legend Overlay on Map */
+    .map-legend-block {
+      position: absolute;
+      bottom: 20px;
+      left: 14px;
+      z-index: 500;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 11px;
+      color: #cbd5e1;
+      max-width: 280px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .legend-title {
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #f8fafc;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .legend-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    /* Sidebar Tool Panel */
+    .sidebar {
+      width: 360px;
+      background: #1e293b;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Form Inputs */
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 10px;
+      color: #f8fafc;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Preset Event Pills */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #cbd5e1;
+    }
+
+    .preset-btn:hover {
+      background: #1e293b;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .preset-btn-name {
+      font-size: 11px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .preset-btn-desc {
+      font-size: 9px;
+      color: #94a3b8;
+    }
+
+    /* Tool Buttons Grid */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 10px 6px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tool-btn:hover {
+      background: #1e293b;
+      border-color: #64748b;
+      color: #fff;
+    }
+
+    .tool-btn.active {
+      background: rgba(108, 29, 40, 0.4);
+      border-color: #e11d48;
+      color: #fda4af;
+      box-shadow: 0 0 0 1px #e11d48;
+    }
+
+    .tool-btn i, .tool-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Marker Type Dropdown Selector */
+    .marker-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .marker-choice {
+      padding: 6px 2px;
+      text-align: center;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .marker-choice:hover {
+      background: #1e293b;
+      transform: scale(1.05);
+    }
+
+    .marker-choice.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .marker-choice span {
+      display: block;
+      font-size: 9px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    /* Active Layer / Annotations List */
+    .annotation-list {
+      max-height: 140px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px;
+    }
+
+    .annotation-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 2px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .annotation-item:hover {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .delete-item-btn {
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      padding: 2px;
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    .delete-item-btn:hover {
+      opacity: 1;
+    }
+
+    /* Spatial Synthesis Drawer / Tab */
+    .synthesis-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .synthesis-box textarea {
+      width: 100%;
+      height: 80px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      color: #f8fafc;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-family: inherit;
+      resize: vertical;
+      margin-top: 6px;
+      outline: none;
+    }
+
+    /* Instructions Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      padding: 20px 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .close-modal-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .instruction-step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--tsu-maroon);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-text h4 {
+      font-size: 13px;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+
+    .step-text p {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+
+    /* Custom Map Markers & Popups */
+    .leaflet-popup-content-wrapper {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+    }
+
+    .leaflet-popup-tip {
+      background: #1e293b;
+    }
+
+    .custom-div-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      border: 2px solid #ffffff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .custom-label-icon {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+      z-index: 3000;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="header-left">
+      <span class="tsu-badge">GEOG 331</span>
+      <div class="header-title">
+        <h1>Texas Climate, Extreme Weather & Vulnerability Mapper</h1>
+        <p>Activity 2.3 | Module 04 Spatial Laboratory</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="openModal('instructions-modal')">
+        <i data-lucide="help-circle" style="width:14px;height:14px;"></i> Activity Guide
+      </button>
+      <button class="btn btn-secondary" onclick="openModal('embed-modal')">
+        <i data-lucide="code" style="width:14px;height:14px;"></i> Canvas Embed Code
+      </button>
+      <button class="btn btn-primary" onclick="exportMapPNG()">
+        <i data-lucide="camera" style="width:14px;height:14px;"></i> Download PNG for Submission
+      </button>
+    </div>
+  </header>
+
+  <!-- App Workspace -->
+  <div class="app-container">
+    
+    <!-- Map Container -->
+    <div id="map-wrapper">
+      <div id="map"></div>
+
+      <!-- Live Title Block on Map (Captured in PNG) -->
+      <div class="map-title-block" id="map-title-overlay">
+        <h2 id="display-event-title">Hurricane Harvey Spatial Pathway & Critical Infrastructure</h2>
+        <div class="meta">
+          <span id="display-student-name">Student: Anwar Sounny</span>
+          <span id="display-course-info">GEOG 331 | Fall 2026</span>
+          <span id="display-event-date">Date: 2026-08-29</span>
+        </div>
+      </div>
+
+      <!-- Live Map Legend (Captured in PNG) -->
+      <div class="map-legend-block" id="map-legend-overlay">
+        <div class="legend-title">Map Legend & Vulnerability Keys</div>
+        <div class="legend-item">
+          <div class="legend-line" style="background:#ef4444;"></div>
+          <span>Major Hurricane / Severe Track</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-line" style="background:#38bdf8;"></div>
+          <span>Polar Freeze / Arctic Cold Front</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-icon">⚡</div>
+          <span>ERCOT Grid / Power Generation Failure</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-icon">💧</div>
+          <span>Bayou / Water Treatment / Flood Zone</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-icon">🏭</div>
+          <span>Petrochemical / Toxic Facility Risk</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-icon">🏥</div>
+          <span>Emergency Shelter / Medical Facility</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-icon">🛣️</div>
+          <span>Evacuation Highway / Impassable Route</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Controls -->
+    <aside class="sidebar">
+      
+      <!-- Student & Event Info -->
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title"><i data-lucide="user" style="width:14px;height:14px;"></i> Assignment Metadata</span>
+        </div>
+        <div class="form-group">
+          <label>Your Full Name</label>
+          <input type="text" id="input-student-name" class="form-control" placeholder="Enter your full name..." value="Anwar Sounny" oninput="updateMetadata()" />
+        </div>
+        <div class="form-group">
+          <label>Event Name / Title</label>
+          <input type="text" id="input-event-title" class="form-control" placeholder="e.g. Hurricane Harvey (2017) Track..." value="Hurricane Harvey (2017) Track & Vulnerability" oninput="updateMetadata()" />
+        </div>
+      </div>
+
+      <!-- Presets Selector -->
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title"><i data-lucide="zap" style="width:14px;height:14px;"></i> Historical Weather Presets</span>
+        </div>
+        <div class="preset-grid">
+          <button class="preset-btn active" id="preset-harvey" onclick="loadPreset('harvey')">
+            <span class="preset-btn-name">🌀 Hurricane Harvey</span>
+            <span class="preset-btn-desc">2017 Cat 4 + 60" Rain</span>
+          </button>
+          <button class="preset-btn" id="preset-uri" onclick="loadPreset('uri')">
+            <span class="preset-btn-name">❄️ Winter Storm Uri</span>
+            <span class="preset-btn-desc">2021 Texas Freeze & Grid</span>
+          </button>
+          <button class="preset-btn" id="preset-ike" onclick="loadPreset('ike')">
+            <span class="preset-btn-name">🌊 Hurricane Ike</span>
+            <span class="preset-btn-desc">2008 Surge & Bolivar</span>
+          </button>
+          <button class="preset-btn" id="preset-clear" onclick="loadPreset('clear')">
+            <span class="preset-btn-name">✏️ Blank Texas Canvas</span>
+            <span class="preset-btn-desc">Custom Student Event</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tool Palette -->
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title"><i data-lucide="edit-3" style="width:14px;height:14px;"></i> Annotation Tools</span>
+        </div>
+        
+        <div class="tool-grid">
+          <button class="tool-btn" id="tool-path-storm" onclick="setMode('path-storm')">
+            <i data-lucide="git-commit"></i>
+            <span>Draw Storm Path</span>
+          </button>
+          <button class="tool-btn" id="tool-path-freeze" onclick="setMode('path-freeze')">
+            <i data-lucide="wind"></i>
+            <span>Draw Freeze Front</span>
+          </button>
+          <button class="tool-btn" id="tool-marker" onclick="setMode('marker')">
+            <i data-lucide="map-pin"></i>
+            <span>Place Marker</span>
+          </button>
+          <button class="tool-btn" id="tool-label" onclick="setMode('label')">
+            <i data-lucide="type"></i>
+            <span>Place Text Label</span>
+          </button>
+        </div>
+
+        <!-- Marker Customizer Sub-panel -->
+        <div id="marker-options" style="margin-top: 8px;">
+          <label style="font-size:11px; font-weight:600; color:#94a3b8; display:block; margin-bottom:4px;">Select Marker Category:</label>
+          <div class="marker-selector">
+            <div class="marker-choice active" onclick="selectMarkerType('⚡', '#f59e0b', 'ERCOT Power Grid Node')">
+              ⚡<span>Power</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('💧', '#0284c7', 'Bayou / Water Facility')">
+              💧<span>Water</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('🏭', '#a855f7', 'Petrochemical Facility')">
+              🏭<span>Refinery</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('🏥', '#10b981', 'Hospital / Shelter')">
+              🏥<span>Shelter</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('🛣️', '#ef4444', 'Flooded Highway Route')">
+              🛣️<span>Highway</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('🌀', '#dc2626', 'Storm Eye / Landfall')">
+              🌀<span>Landfall</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('🏘️', '#ec4899', 'Social Vulnerability Zone')">
+              🏘️<span>Housing</span>
+            </div>
+            <div class="marker-choice" onclick="selectMarkerType('⚠️', '#f97316', 'Hazard / Contamination')">
+              ⚠️<span>Hazard</span>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:6px;">
+            <label>Marker Annotation Label / Description</label>
+            <input type="text" id="input-marker-label" class="form-control" placeholder="e.g. San Jacinto River Authority Release..." value="Houston Ship Channel Petrochem Complex" />
+          </div>
+        </div>
+
+        <!-- Drawing Status / Action -->
+        <div id="drawing-instructions" style="background:#0f172a; padding:6px 10px; border-radius:6px; font-size:11px; color:#38bdf8; display:none; margin-top:8px;">
+          <i data-lucide="info" style="width:12px;height:12px;display:inline;vertical-align:middle;"></i> <span id="drawing-instructions-text">Click map to start drawing path. Double-click to finish.</span>
+        </div>
+      </div>
+
+      <!-- Active Layer Elements List -->
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title"><i data-lucide="layers" style="width:14px;height:14px;"></i> Map Elements (<span id="element-count">0</span>)</span>
+          <button class="btn btn-danger" style="padding:2px 8px; font-size:10px;" onclick="clearAllAnnotations()">Clear Map</button>
+        </div>
+        <div class="annotation-list" id="annotation-list-container">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Spatial Synthesis Drawer -->
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title"><i data-lucide="file-text" style="width:14px;height:14px;"></i> Spatial Synthesis Draft</span>
+          <button class="btn btn-secondary" style="padding:2px 8px; font-size:10px;" onclick="copySynthesisText()">Copy Text</button>
+        </div>
+        <div class="synthesis-box">
+          <p style="font-size:10px; color:#94a3b8; margin-bottom:4px;">Draft your 3-paragraph analysis here (Spatial Path, Infrastructure Vulnerability & Human Impact), then paste into Canvas:</p>
+          <textarea id="synthesis-text" placeholder="1. Spatial Pathway: Describe the atmospheric trigger and geographic path across Texas...&#10;2. Critical Infrastructure: Detail at least 2 specific systems compromised...&#10;3. Demographic & Social Vulnerability: Analyze which populations were disproportionately impacted..."></textarea>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- Instructions Modal -->
+  <div class="modal-backdrop" id="instructions-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Activity 2.3 Laboratory Guide & Rubric</h3>
+        <button class="close-modal-btn" onclick="closeModal('instructions-modal')">&times;</button>
+      </div>
+      <div>
+        <div class="instruction-step">
+          <div class="step-num">1</div>
+          <div class="step-text">
+            <h4>Select or Map Your Extreme Weather Event</h4>
+            <p>Choose one of the presets (Hurricane Harvey 2017, Winter Storm Uri 2021, Hurricane Ike 2008) or create a custom path. Trace the meteorological pathway across Texas physical regions (Coastal Plains, Balcones Escarpment, North Central Plains).</p>
+          </div>
+        </div>
+        <div class="instruction-step">
+          <div class="step-num">2</div>
+          <div class="step-text">
+            <h4>Annotate Vulnerable Urban Infrastructure</h4>
+            <p>Place at least 3-4 specific infrastructure markers (Power grid nodes, bayous/reservoirs, petrochemical complexes, flooded evacuation highways, emergency shelters).</p>
+          </div>
+        </div>
+        <div class="instruction-step">
+          <div class="step-num">3</div>
+          <div class="step-text">
+            <h4>Download Your Annotated Map PNG</h4>
+            <p>Click the green <strong>"Download PNG for Submission"</strong> button to save your high-resolution map image.</p>
+          </div>
+        </div>
+        <div class="instruction-step">
+          <div class="step-num">4</div>
+          <div class="step-text">
+            <h4>Submit to Canvas (20 Points)</h4>
+            <p>Upload your PNG file to the Canvas Assignment and paste your Spatial Synthesis text into the text box. Graded on: <strong>Clarity & Spatial Depth (40%)</strong>, <strong>Data & Evidence Grounding (40%)</strong>, and <strong>Organization & Professionalism (20%)</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:16px; text-align:right;">
+        <button class="btn btn-primary" onclick="closeModal('instructions-modal')">Got it! Let's Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas Embed Code Modal -->
+  <div class="modal-backdrop" id="embed-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Canvas LMS Embed Code</h3>
+        <button class="close-modal-btn" onclick="closeModal('embed-modal')">&times;</button>
+      </div>
+      <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">
+        Copy and paste this HTML snippet into the Canvas Assignment or Page Rich Content Editor (via HTML View) to seamlessly embed this interactive tool for students:
+      </p>
+      <div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:12px;">
+        <pre style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#38bdf8; white-space:pre-wrap; word-break:break-all;">&lt;div style="width: 100%; max-width: 1000px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25);"&gt;
+  &lt;iframe 
+    src="https://sounny.github.io/tx-climate-int-map/" 
+    width="100%" 
+    height="720" 
+    style="border: none; display: block;" 
+    allow="fullscreen" 
+    title="Texas Climate &amp; Extreme Weather Vulnerability Mapper"&gt;
+  &lt;/iframe&gt;
+&lt;/div&gt;</pre>
+      </div>
+      <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:11px; color:#94a3b8;">Hosted on GitHub Pages / TSU Server</span>
+        <button class="btn btn-primary" onclick="copyEmbedCode()">Copy Embed Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast">Notification text</div>
+
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // Map Center on Texas
+    const texasBounds = [
+      [25.8371, -106.6456], // SW
+      [36.5007, -93.5083]   // NE
+    ];
+
+    const map = L.map('map', {
+      center: [31.2504, -99.2506],
+      zoom: 6,
+      minZoom: 5,
+      maxZoom: 14,
+      maxBounds: [
+        [24.0, -108.0],
+        [38.0, -91.0]
+      ]
+    });
+
+    // Base Tile Layers
+    const baseLayers = {
+      "CartoDB Dark": L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }),
+      "CartoDB Positron (Light)": L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }),
+      "ESRI Satellite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+      }),
+      "OpenStreetMap": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+      })
+    };
+
+    // Set Default Base Layer
+    baseLayers["CartoDB Dark"].addTo(map);
+    L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
+
+    // Add Texas Major Urban Centers Reference Points
+    const cities = [
+      { name: "Houston", coords: [29.7604, -95.3698] },
+      { name: "Dallas", coords: [32.7767, -96.7970] },
+      { name: "San Antonio", coords: [29.4241, -98.4936] },
+      { name: "Austin", coords: [30.2672, -97.7431] },
+      { name: "Corpus Christi", coords: [27.8006, -97.3964] },
+      { name: "El Paso", coords: [31.7619, -106.4850] },
+      { name: "Beaumont", coords: [30.0802, -94.1266] },
+      { name: "Brownsville", coords: [25.9017, -97.4975] },
+      { name: "Lubbock", coords: [33.5779, -101.8552] }
+    ];
+
+    cities.forEach(c => {
+      L.circleMarker(c.coords, {
+        radius: 4,
+        fillColor: '#94a3b8',
+        color: '#ffffff',
+        weight: 1,
+        opacity: 0.6,
+        fillOpacity: 0.6
+      }).bindTooltip(c.name, { permanent: true, direction: 'right', className: 'custom-label-icon' }).addTo(map);
+    });
+
+    // Drawing & Layer Management State
+    let currentMode = null;
+    let activePathPoints = [];
+    let tempPolyline = null;
+    let tempMarkers = [];
+    let annotations = []; // Store drawn layers with metadata
+    let selectedMarker = { icon: '⚡', color: '#f59e0b', label: 'ERCOT Power Grid Node' };
+
+    // Marker type selection
+    function selectMarkerType(icon, color, defaultLabel) {
+      selectedMarker = { icon, color, label: defaultLabel };
+      document.querySelectorAll('.marker-choice').forEach(el => el.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      document.getElementById('input-marker-label').value = defaultLabel;
+      setMode('marker');
+    }
+
+    // Set Active Tool Mode
+    function setMode(mode) {
+      if (currentMode === mode) {
+        cancelCurrentDrawing();
+        currentMode = null;
+        updateToolButtonStates();
+        return;
+      }
+
+      cancelCurrentDrawing();
+      currentMode = mode;
+      updateToolButtonStates();
+
+      const instructions = document.getElementById('drawing-instructions');
+      const instructionsText = document.getElementById('drawing-instructions-text');
+
+      if (mode === 'path-storm') {
+        instructions.style.display = 'block';
+        instructionsText.innerText = "Click on map to place storm path points. Double-click or click last point to finish.";
+        map.getContainer().style.cursor = 'crosshair';
+      } else if (mode === 'path-freeze') {
+        instructions.style.display = 'block';
+        instructionsText.innerText = "Click on map to place Arctic freeze front points. Double-click to finish.";
+        map.getContainer().style.cursor = 'crosshair';
+      } else if (mode === 'marker') {
+        instructions.style.display = 'block';
+        instructionsText.innerText = "Click on map where you want to place this vulnerability marker.";
+        map.getContainer().style.cursor = 'pointer';
+      } else if (mode === 'label') {
+        instructions.style.display = 'block';
+        instructionsText.innerText = "Click on map to drop a text callout annotation.";
+        map.getContainer().style.cursor = 'text';
+      } else {
+        instructions.style.display = 'none';
+        map.getContainer().style.cursor = '';
+      }
+    }
+
+    function updateToolButtonStates() {
+      document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+      if (currentMode === 'path-storm') document.getElementById('tool-path-storm').classList.add('active');
+      if (currentMode === 'path-freeze') document.getElementById('tool-path-freeze').classList.add('active');
+      if (currentMode === 'marker') document.getElementById('tool-marker').classList.add('active');
+      if (currentMode === 'label') document.getElementById('tool-label').classList.add('active');
+    }
+
+    function cancelCurrentDrawing() {
+      if (tempPolyline) {
+        map.removeLayer(tempPolyline);
+        tempPolyline = null;
+      }
+      tempMarkers.forEach(m => map.removeLayer(m));
+      tempMarkers = [];
+      activePathPoints = [];
+      document.getElementById('drawing-instructions').style.display = 'none';
+      map.getContainer().style.cursor = '';
+    }
+
+    // Map Click Handlers
+    map.on('click', function(e) {
+      if (!currentMode) return;
+
+      if (currentMode === 'path-storm' || currentMode === 'path-freeze') {
+        activePathPoints.push(e.latlng);
+
+        if (!tempPolyline) {
+          const pathColor = currentMode === 'path-storm' ? '#ef4444' : '#38bdf8';
+          const dashStyle = currentMode === 'path-freeze' ? '6, 6' : null;
+          tempPolyline = L.polyline(activePathPoints, {
+            color: pathColor,
+            weight: 4,
+            opacity: 0.9,
+            dashArray: dashStyle
+          }).addTo(map);
+        } else {
+          tempPolyline.setLatLngs(activePathPoints);
+        }
+
+        // Add small vertex dot
+        const dot = L.circleMarker(e.latlng, {
+          radius: 4,
+          fillColor: '#ffffff',
+          color: currentMode === 'path-storm' ? '#ef4444' : '#38bdf8',
+          weight: 2,
+          fillOpacity: 1
+        }).addTo(map);
+        tempMarkers.push(dot);
+
+      } else if (currentMode === 'marker') {
+        const labelText = document.getElementById('input-marker-label').value.trim() || selectedMarker.label;
+        addCustomMarker(e.latlng, selectedMarker.icon, selectedMarker.color, labelText);
+        showToast(`Added ${selectedMarker.icon} ${labelText}`);
+        setMode(null);
+
+      } else if (currentMode === 'label') {
+        const text = prompt("Enter text label annotation:", "Critical Evacuation Chokepoint");
+        if (text) {
+          addTextLabel(e.latlng, text);
+          showToast(`Added label: "${text}"`);
+        }
+        setMode(null);
+      }
+    });
+
+    // Double-click to complete polyline path
+    map.on('dblclick', function(e) {
+      if (currentMode === 'path-storm' || currentMode === 'path-freeze') {
+        if (activePathPoints.length >= 2) {
+          finishPathDrawing();
+        }
+      }
+    });
+
+    function finishPathDrawing() {
+      const isStorm = currentMode === 'path-storm';
+      const pathColor = isStorm ? '#ef4444' : '#38bdf8';
+      const pathType = isStorm ? 'Hurricane / Storm Track' : 'Arctic Polar Front';
+
+      const poly = L.polyline(activePathPoints, {
+        color: pathColor,
+        weight: 4,
+        opacity: 0.9,
+        dashArray: isStorm ? null : '6, 6'
+      }).addTo(map);
+
+      // Add directional animated / pulse arrow or category badge
+      const midPoint = activePathPoints[Math.floor(activePathPoints.length / 2)];
+      const trackBadge = L.marker(midPoint, {
+        icon: L.divIcon({
+          className: 'custom-label-icon',
+          html: `${isStorm ? '🌀' : '❄️'} ${pathType}`,
+          iconSize: [120, 20],
+          iconAnchor: [60, 10]
+        })
+      }).addTo(map);
+
+      const id = Date.now();
+      const annotationRecord = {
+        id,
+        type: 'path',
+        title: pathType,
+        layer: L.layerGroup([poly, trackBadge, ...tempMarkers]),
+        details: `${activePathPoints.length} points traced`
+      };
+
+      annotations.push(annotationRecord);
+      tempPolyline = null;
+      tempMarkers = [];
+      activePathPoints = [];
+      setMode(null);
+      updateAnnotationList();
+      showToast(`Finished mapping ${pathType}`);
+    }
+
+    // Add Marker Function
+    function addCustomMarker(latlng, iconSymbol, color, label) {
+      const divIcon = L.divIcon({
+        className: 'custom-div-icon',
+        html: `<div style="background:${color}; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.6);">${iconSymbol}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+
+      const marker = L.marker(latlng, { icon: divIcon }).addTo(map);
+      marker.bindPopup(`<strong>${iconSymbol} ${label}</strong><br><span style="font-size:11px;color:#94a3b8;">Coords: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}</span>`);
+
+      // Tooltip label below marker
+      marker.bindTooltip(label, { permanent: true, direction: 'bottom', className: 'custom-label-icon', offset: [0, 10] });
+
+      const id = Date.now();
+      annotations.push({
+        id,
+        type: 'marker',
+        title: `${iconSymbol} ${label}`,
+        layer: marker,
+        details: `Lat: ${latlng.lat.toFixed(2)}, Lng: ${latlng.lng.toFixed(2)}`
+      });
+
+      updateAnnotationList();
+    }
+
+    // Add Text Label
+    function addTextLabel(latlng, text) {
+      const labelMarker = L.marker(latlng, {
+        icon: L.divIcon({
+          className: 'custom-label-icon',
+          html: text,
+          iconSize: [text.length * 8, 22],
+          iconAnchor: [(text.length * 8) / 2, 11]
+        })
+      }).addTo(map);
+
+      const id = Date.now();
+      annotations.push({
+        id,
+        type: 'label',
+        title: `🏷️ ${text}`,
+        layer: labelMarker,
+        details: text
+      });
+
+      updateAnnotationList();
+    }
+
+    // Update Elements Sidebar
+    function updateAnnotationList() {
+      const container = document.getElementById('annotation-list-container');
+      const countEl = document.getElementById('element-count');
+      countEl.innerText = annotations.length;
+
+      if (annotations.length === 0) {
+        container.innerHTML = `<div style="padding:10px; text-align:center; color:#64748b; font-size:11px;">No annotations placed yet. Use the tools above or load a preset.</div>`;
+        return;
+      }
+
+      container.innerHTML = annotations.map(a => `
+        <div class="annotation-item">
+          <span style="font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px;">${a.title}</span>
+          <button class="delete-item-btn" onclick="removeAnnotation(${a.id})" title="Delete element">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function removeAnnotation(id) {
+      const idx = annotations.findIndex(a => a.id === id);
+      if (idx !== -1) {
+        map.removeLayer(annotations[idx].layer);
+        annotations.splice(idx, 1);
+        updateAnnotationList();
+        showToast("Element removed");
+      }
+    }
+
+    function clearAllAnnotations() {
+      if (annotations.length === 0) return;
+      if (confirm("Are you sure you want to clear all map annotations?")) {
+        annotations.forEach(a => map.removeLayer(a.layer));
+        annotations = [];
+        updateAnnotationList();
+        showToast("Map cleared");
+      }
+    }
+
+    // Update Metadata Overlay on Map
+    function updateMetadata() {
+      const name = document.getElementById('input-student-name').value.trim() || 'Student';
+      const title = document.getElementById('input-event-title').value.trim() || 'Texas Climate & Extreme Weather';
+      
+      document.getElementById('display-student-name').innerText = `Student: ${name}`;
+      document.getElementById('display-event-title').innerText = title;
+    }
+
+    // Preset Scenarios
+    function loadPreset(presetKey) {
+      document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById(`preset-${presetKey}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      // Clear existing annotations
+      annotations.forEach(a => map.removeLayer(a.layer));
+      annotations = [];
+
+      if (presetKey === 'harvey') {
+        document.getElementById('input-event-title').value = "Hurricane Harvey (2017) Landfall, Catastrophic Stall & Urban Inundation";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Harvey intensified into a Category 4 hurricane over the Gulf of Mexico before making landfall at Rockport/San Jose Island on August 25, 2017. A high-pressure ridge to the north blocked its progression, causing the system to stall over Southeast Texas and the Houston Metropolitan Area for four days, dumping over 60 inches of rainfall.\n\n2. Critical Infrastructure: Over 150,000 homes were flooded as the Barker and Addicks Reservoirs reached capacity, forcing unprecedented controlled releases into Buffalo Bayou. The Houston Ship Channel industrial complex experienced multiple chemical containment failures (e.g., Arkema plant explosion in Crosby), and Interstate 10 / US-59 became completely impassable.\n\n3. Human & Social Vulnerability: Low-income communities in Northeast Houston and Greenspoint experienced disproportionate flooding due to aging drainage infrastructure, high impervious surface ratios, and lack of flood insurance.";
+        updateMetadata();
+
+        // Trace Harvey Path
+        const harveyCoords = [
+          [26.2, -94.5],  // Gulf approaches
+          [27.4, -96.2],  // Cat 3 strengthening
+          [28.02, -97.05], // Landfall Rockport (Cat 4)
+          [28.9, -97.4],  // Inland slow down
+          [29.3, -96.8],  // Looping stall
+          [29.7, -95.4],  // Houston catastrophic deluge
+          [30.0, -94.2]   // Beaumont / Port Arthur final exit
+        ];
+
+        const harveyPoly = L.polyline(harveyCoords, { color: '#ef4444', weight: 5, opacity: 0.9 }).addTo(map);
+        const harveyBadge = L.marker([28.02, -97.05], {
+          icon: L.divIcon({
+            className: 'custom-label-icon',
+            html: '🌀 Landfall (Cat 4, 130 mph)',
+            iconSize: [140, 20]
+          })
+        }).addTo(map);
+
+        annotations.push({
+          id: 101,
+          type: 'path',
+          title: '🌀 Hurricane Harvey Cat 4 Path',
+          layer: L.layerGroup([harveyPoly, harveyBadge])
+        });
+
+        // Add Key Vulnerability Points
+        addCustomMarker([29.7850, -95.6320], '💧', '#0284c7', 'Addicks & Barker Reservoirs (Record Spill)');
+        addCustomMarker([29.7280, -95.1800], '🏭', '#a855f7', 'Houston Ship Channel Refineries');
+        addCustomMarker([29.7604, -95.3698], '🛣️', '#ef4444', 'Downtown I-10 & Buffalo Bayou Inundation');
+        addCustomMarker([29.9800, -95.4200], '🏘️', '#ec4899', 'Greenspoint Floodplain Community');
+        addCustomMarker([29.8900, -94.0000], '💧', '#0284c7', 'Port Arthur Pump Station Outage');
+
+        map.setView([29.2, -95.8], 7);
+
+      } else if (presetKey === 'uri') {
+        document.getElementById('input-event-title').value = "Winter Storm Uri (Feb 2021) Polar Vortex & ERCOT Grid Failure";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: In mid-February 2021, an Arctic polar vortex broke southward, pushing historic sub-freezing temperatures all the way to Brownsville and the Gulf Coast. All 254 Texas counties were placed under Winter Storm Warnings as consecutive snow and ice waves blanketed the entire state.\n\n2. Critical Infrastructure: The Texas ERCOT electric grid came within 4 minutes and 37 seconds of total statewide collapse. Thermal power plants (natural gas, coal, nuclear) froze up due to unweatherized wellheads and frozen instrument lines, cutting off 52,000 MW of generation. Water treatment plants lost pressure, leaving over 14 million Texans under boil-water notices.\n\n3. Human & Social Vulnerability: Over 246 Texans lost their lives, primarily from hypothermia and carbon monoxide poisoning. Marginalized urban neighborhoods experienced prolonged blackouts lasting 4+ days, while downtown commercial skylines remained lit.";
+        updateMetadata();
+
+        // Arctic Freeze Front Boundary
+        const uriFront = [
+          [36.5, -102.5], // Panhandle entry
+          [34.0, -100.0],
+          [31.8, -98.5],  // Hill Country / Edwards Plateau
+          [29.5, -97.0],  // Coastal bend freezing
+          [26.0, -97.5]   // Rio Grande Valley freeze
+        ];
+
+        const uriPoly = L.polyline(uriFront, { color: '#38bdf8', weight: 4, dashArray: '8, 8' }).addTo(map);
+        const uriBadge = L.marker([32.5, -99.0], {
+          icon: L.divIcon({
+            className: 'custom-label-icon',
+            html: '❄️ Arctic Polar Plunge (-2°F to 15°F Statewide)',
+            iconSize: [210, 20]
+          })
+        }).addTo(map);
+
+        annotations.push({
+          id: 201,
+          type: 'path',
+          title: '❄️ Winter Storm Uri Freeze Front',
+          layer: L.layerGroup([uriPoly, uriBadge])
+        });
+
+        // Add Key Vulnerability Points
+        addCustomMarker([30.5000, -97.7000], '⚡', '#f59e0b', 'Austin Energy / ERCOT Load Shedding');
+        addCustomMarker([31.9000, -102.3000], '⚡', '#f59e0b', 'Permian Basin Wellhead Gas Freezoff');
+        addCustomMarker([29.7500, -95.3500], '💧', '#0284c7', 'Houston Water System Pressure Loss');
+        addCustomMarker([32.7800, -96.8000], '🏥', '#10b981', 'Dallas Emergency Warming Centers');
+        addCustomMarker([26.2000, -98.2000], '⚠️', '#f97316', 'RGV Citrus & Agricultural Crop Loss');
+
+        map.setView([31.0, -99.0], 6);
+
+      } else if (presetKey === 'ike') {
+        document.getElementById('input-event-title').value = "Hurricane Ike (2008) Bolivar Surge & Houston Wind Swath";
+        updateMetadata();
+
+        const ikeCoords = [
+          [25.5, -90.5],
+          [27.0, -93.0],
+          [29.3, -94.7], // Landfall Galveston / Bolivar
+          [30.5, -95.3], // Houston wind core
+          [32.5, -94.8]  // East Texas exit
+        ];
+
+        const ikePoly = L.polyline(ikeCoords, { color: '#f59e0b', weight: 5 }).addTo(map);
+        annotations.push({
+          id: 301,
+          type: 'path',
+          title: '🌊 Hurricane Ike Track (2008)',
+          layer: ikePoly
+        });
+
+        addCustomMarker([29.4500, -94.6000], '🌊', '#0284c7', 'Bolivar Peninsula (17ft Surge Washover)');
+        addCustomMarker([29.3000, -94.7900], '⚠️', '#ef4444', 'Galveston Seawall Overtopping');
+        addCustomMarker([29.7500, -95.3600], '⚡', '#f59e0b', 'CenterPoint 2.1M Power Outage Swath');
+
+        map.setView([29.5, -95.0], 7);
+
+      } else if (presetKey === 'clear') {
+        document.getElementById('input-event-title').value = "Custom Texas Extreme Weather & Vulnerability Assessment";
+        document.getElementById('synthesis-text').value = "";
+        updateMetadata();
+        map.setView([31.2504, -99.2506], 6);
+      }
+
+      updateAnnotationList();
+      showToast(`Loaded ${presetKey.toUpperCase()} scenario`);
+    }
+
+    // Export High-Resolution PNG for Submission
+    async function exportMapPNG() {
+      showToast("Generating high-resolution submission map PNG...");
+      
+      const mapElement = document.getElementById('map-wrapper');
+      
+      // Temporarily hide leaflet zoom controls for clean cartographic export
+      const zoomControl = document.querySelector('.leaflet-control-zoom');
+      const layersControl = document.querySelector('.leaflet-control-layers');
+      if (zoomControl) zoomControl.style.display = 'none';
+      if (layersControl) layersControl.style.display = 'none';
+
+      try {
+        const canvas = await html2canvas(mapElement, {
+          useCORS: true,
+          allowTaint: true,
+          scale: 2, // 2x high resolution
+          logging: false
+        });
+
+        // Restore controls
+        if (zoomControl) zoomControl.style.display = '';
+        if (layersControl) layersControl.style.display = '';
+
+        // Download PNG file
+        const studentName = document.getElementById('input-student-name').value.trim().replace(/\s+/g, '_') || 'Student';
+        const filename = `Texas_Climate_Vulnerability_Map_${studentName}.png`;
+        
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        showToast(`✅ Downloaded ${filename}! Submit this PNG to Canvas.`);
+      } catch (err) {
+        console.error("Export error:", err);
+        if (zoomControl) zoomControl.style.display = '';
+        if (layersControl) layersControl.style.display = '';
+        alert("Error exporting map. Please check browser permissions or take a manual screenshot.");
+      }
+    }
+
+    // Copy Synthesis Text to Clipboard
+    function copySynthesisText() {
+      const text = document.getElementById('synthesis-text').value;
+      if (!text.trim()) {
+        alert("Please write your spatial synthesis draft first!");
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("📋 Spatial synthesis copied to clipboard!");
+      });
+    }
+
+    // Copy Embed Code to Clipboard
+    function copyEmbedCode() {
+      const embedCode = `<div style="width: 100%; max-width: 1000px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25);">
+  <iframe 
+    src="https://sounny.github.io/tx-climate-int-map/" 
+    width="100%" 
+    height="720" 
+    style="border: none; display: block;" 
+    allow="fullscreen" 
+    title="Texas Climate & Extreme Weather Vulnerability Mapper">
+  </iframe>
+</div>`;
+      navigator.clipboard.writeText(embedCode).then(() => {
+        showToast("✅ Canvas embed code copied!");
+      });
+    }
+
+    // Modal Handlers
+    function openModal(id) {
+      document.getElementById(id).style.display = 'flex';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    // Toast Notification Utility
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3500);
+    }
+
+    // Initialize with Harvey Preset
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset('harvey');
+    });
+  </script>
+</body>
+</html>
