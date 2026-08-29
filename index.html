@@ -749,9 +749,9 @@
 
       <!-- Live Title Block on Map (Preview Overlay) -->
       <div class="map-title-block" id="map-title-overlay">
-        <h2 id="display-event-title">Hurricane Harvey Spatial Pathway & Critical Infrastructure</h2>
+        <h2 id="display-event-title">Texas Climate & Extreme Weather Map</h2>
         <div class="meta">
-          <span id="display-student-name">Student: Anwar Sounny</span>
+          <span id="display-student-name">Student: Your Name</span>
           <span id="display-course-info">GEOG 331 | Fall 2026</span>
           <span id="display-event-date">Date: 2026-08-29</span>
         </div>
@@ -801,11 +801,11 @@
         </div>
         <div class="form-group">
           <label>Your Full Name</label>
-          <input type="text" id="input-student-name" class="form-control" placeholder="Enter your full name..." value="Anwar Sounny" oninput="updateMetadata()" />
+          <input type="text" id="input-student-name" class="form-control" placeholder="Enter your full name..." value="" oninput="updateMetadata()" placeholder="Enter your full name..." />
         </div>
         <div class="form-group">
           <label>Event Name / Title</label>
-          <input type="text" id="input-event-title" class="form-control" placeholder="e.g. Hurricane Harvey (2017) Track..." value="Hurricane Harvey (2017) Track & Vulnerability" oninput="updateMetadata()" />
+          <input type="text" id="input-event-title" class="form-control" placeholder="e.g. Hurricane Harvey (2017) Track..." value="" oninput="updateMetadata()" placeholder="e.g. Hurricane Harvey (2017) Track..." />
         </div>
       </div>
 
@@ -834,7 +834,7 @@
           <span class="section-title"><i data-lucide="zap" style="width:13px;height:13px;"></i> Texas Weather Presets</span>
         </div>
         <div class="preset-grid">
-          <button class="preset-btn active" id="preset-harvey" onclick="loadPreset('harvey')">
+          <button class="preset-btn" id="preset-harvey" onclick="loadPreset('harvey')">
             <span class="preset-btn-name">🌀 Hurricane Harvey</span>
             <span class="preset-btn-desc">2017 Cat 4 + 60" Rain</span>
           </button>
@@ -1476,11 +1476,7 @@
 
       if (presetKey === 'harvey') {
         document.getElementById('input-event-title').value = "Hurricane Harvey (2017) Landfall, Catastrophic Stall & Urban Inundation";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Harvey intensified into a Category 4 hurricane over the Gulf of Mexico before making landfall at Rockport/San Jose Island on August 25, 2017. A high-pressure ridge to the north blocked its progression, causing the system to stall over Southeast Texas and the Houston Metropolitan Area for four days, dumping over 60 inches of rainfall.
-
-2. Critical Infrastructure: Over 150,000 homes were flooded as the Barker and Addicks Reservoirs reached capacity, forcing unprecedented controlled releases into Buffalo Bayou. The Houston Ship Channel industrial complex experienced multiple chemical containment failures (e.g., Arkema plant explosion in Crosby), and Interstate 10 / US-59 became completely impassable.
-
-3. Human & Social Vulnerability: Low-income communities in Northeast Houston and Greenspoint experienced disproportionate flooding due to aging drainage infrastructure, high impervious surface ratios, and lack of flood insurance.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Harvey intensified into a Category 4 hurricane over the Gulf of Mexico before making landfall at Rockport/San Jose Island on August 25, 2017. A high-pressure ridge to the north blocked its progression, causing the system to stall over Southeast Texas and the Houston Metropolitan Area for four days, dumping over 60 inches of rainfall.\n\n2. Critical Infrastructure: Over 150,000 homes were flooded as the Barker and Addicks Reservoirs reached capacity, forcing unprecedented controlled releases into Buffalo Bayou. The Houston Ship Channel industrial complex experienced multiple chemical containment failures (e.g., Arkema plant explosion in Crosby), and Interstate 10 / US-59 became completely impassable.\n\n3. Human & Social Vulnerability: Low-income communities in Northeast Houston and Greenspoint experienced disproportionate flooding due to aging drainage infrastructure, high impervious surface ratios, and lack of flood insurance.";
         updateMetadata();
 
         const harveyCoords = [
@@ -1523,11 +1519,7 @@
 
       } else if (presetKey === 'uri') {
         document.getElementById('input-event-title').value = "Winter Storm Uri (Feb 2021) Polar Vortex & ERCOT Grid Failure";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: In mid-February 2021, an Arctic polar vortex broke southward, pushing historic sub-freezing temperatures all the way to Brownsville and the Gulf Coast. All 254 Texas counties were placed under Winter Storm Warnings as consecutive snow and ice waves blanketed the entire state.
-
-2. Critical Infrastructure: The Texas ERCOT electric grid came within 4 minutes and 37 seconds of total statewide collapse. Thermal power plants (natural gas, coal, nuclear) froze up due to unweatherized wellheads and frozen instrument lines, cutting off 52,000 MW of generation. Water treatment plants lost pressure, leaving over 14 million Texans under boil-water notices.
-
-3. Human & Social Vulnerability: Over 246 Texans lost their lives, primarily from hypothermia and carbon monoxide poisoning. Marginalized urban neighborhoods experienced prolonged blackouts lasting 4+ days, while downtown commercial skylines remained lit.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: In mid-February 2021, an Arctic polar vortex broke southward, pushing historic sub-freezing temperatures all the way to Brownsville and the Gulf Coast. All 254 Texas counties were placed under Winter Storm Warnings as consecutive snow and ice waves blanketed the entire state.\n\n2. Critical Infrastructure: The Texas ERCOT electric grid came within 4 minutes and 37 seconds of total statewide collapse. Thermal power plants (natural gas, coal, nuclear) froze up due to unweatherized wellheads and frozen instrument lines, cutting off 52,000 MW of generation. Water treatment plants lost pressure, leaving over 14 million Texans under boil-water notices.\n\n3. Human & Social Vulnerability: Over 246 Texans lost their lives, primarily from hypothermia and carbon monoxide poisoning. Marginalized urban neighborhoods experienced prolonged blackouts lasting 4+ days, while downtown commercial skylines remained lit.";
         updateMetadata();
 
         const uriFront = [
@@ -1569,11 +1561,7 @@
 
       } else if (presetKey === 'beryl') {
         document.getElementById('input-event-title').value = "Hurricane Beryl (July 2024) Matagorda Landfall & CenterPoint Power Crisis";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Beryl made landfall near Matagorda, Texas on July 8, 2024 as a Category 1 hurricane with 80 mph winds, accelerating rapidly northeast across the Houston metropolitan area into East Texas.
-
-2. Critical Infrastructure: Over 2.2 million CenterPoint customers lost electricity across the Greater Houston area during severe summer heat. High winds brought down thousands of transmission wires and tree branches, knocking out traffic signals and hospital backup systems for over a week.
-
-3. Human & Social Vulnerability: Vulnerable senior citizens and low-income residents without generators suffered severe heat illnesses during the multi-day post-storm heatwave, leading to dozens of heat-related fatalities.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Hurricane Beryl made landfall near Matagorda, Texas on July 8, 2024 as a Category 1 hurricane with 80 mph winds, accelerating rapidly northeast across the Houston metropolitan area into East Texas.\n\n2. Critical Infrastructure: Over 2.2 million CenterPoint customers lost electricity across the Greater Houston area during severe summer heat. High winds brought down thousands of transmission wires and tree branches, knocking out traffic signals and hospital backup systems for over a week.\n\n3. Human & Social Vulnerability: Vulnerable senior citizens and low-income residents without generators suffered severe heat illnesses during the multi-day post-storm heatwave, leading to dozens of heat-related fatalities.";
         updateMetadata();
 
         const berylCoords = [
@@ -1628,9 +1616,7 @@
 
       if (val === 'allison2001') {
         document.getElementById('input-event-title').value = "Tropical Storm Allison (2001) - Houston Texas Medical Center Disaster";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: TS Allison made landfall near Freeport on June 5, 2001, drifted inland past Lufkin, and looped back southward over Houston for 5 consecutive days, dropping 40+ inches of rain.
-2. Critical Infrastructure: Over $2 billion in damage occurred at the Texas Medical Center as subterranean basements, research laboratories, and power vaults flooded via Brays Bayou.
-3. Vulnerability: 30,000 residents were displaced across Harris County due to localized bayou overflows.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: TS Allison made landfall near Freeport on June 5, 2001, drifted inland past Lufkin, and looped back southward over Houston for 5 consecutive days, dropping 40+ inches of rain.\n2. Critical Infrastructure: Over $2 billion in damage occurred at the Texas Medical Center as subterranean basements, research laboratories, and power vaults flooded via Brays Bayou.\n3. Vulnerability: 30,000 residents were displaced across Harris County due to localized bayou overflows.";
         updateMetadata();
 
         const allisonCoords = [[28.9, -95.3], [29.8, -95.4], [31.0, -94.8], [30.1, -95.2], [29.7, -95.3], [28.8, -95.1]];
@@ -1652,9 +1638,7 @@
 
       } else if (val === 'rita2005') {
         document.getElementById('input-event-title').value = "Hurricane Rita (2005) - Sabine Pass Landfall & Massive Evacuation Gridlock";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Category 3 Hurricane Rita made landfall at Sabine Pass on Sept 24, 2005.
-2. Critical Infrastructure: Beaumont and Port Arthur energy refineries sustained direct structural destruction. Houston's evacuation of 2.5 million residents caused fatal freeway gridlock on I-45 and US-290.
-3. Vulnerability: Over 100 people died during the evacuation heatwave rather than from the direct storm strike.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Category 3 Hurricane Rita made landfall at Sabine Pass on Sept 24, 2005.\n2. Critical Infrastructure: Beaumont and Port Arthur energy refineries sustained direct structural destruction. Houston's evacuation of 2.5 million residents caused fatal freeway gridlock on I-45 and US-290.\n3. Vulnerability: Over 100 people died during the evacuation heatwave rather than from the direct storm strike.";
         updateMetadata();
 
         const ritaCoords = [[26.5, -92.5], [28.5, -93.5], [29.7, -93.8], [31.5, -94.5]];
@@ -1677,9 +1661,7 @@
 
       } else if (val === 'ike2008') {
         document.getElementById('input-event-title').value = "Hurricane Ike (2008) - Bolivar Surge & Galveston Seawall Overtopping";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Cat 2 Hurricane Ike struck Galveston Island and Bolivar Peninsula on Sept 13, 2008 with a catastrophic 17-foot storm surge.
-2. Infrastructure: Complete washover of Bolivar communities and power outages across 2.1 million Houston households.
-3. Vulnerability: Low-lying coastal island communities suffered 90%+ structural loss.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Cat 2 Hurricane Ike struck Galveston Island and Bolivar Peninsula on Sept 13, 2008 with a catastrophic 17-foot storm surge.\n2. Infrastructure: Complete washover of Bolivar communities and power outages across 2.1 million Houston households.\n3. Vulnerability: Low-lying coastal island communities suffered 90%+ structural loss.";
         updateMetadata();
 
         const ikeCoords = [[25.5, -90.5], [27.0, -93.0], [29.3, -94.7], [30.5, -95.3], [32.5, -94.8]];
@@ -1702,9 +1684,7 @@
 
       } else if (val === 'galveston1900') {
         document.getElementById('input-event-title').value = "1900 Galveston Great Storm - Deadliest Natural Disaster in US History";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: An unnamed Category 4 hurricane struck Galveston Island on September 8, 1900 with 145 mph winds and a 15-foot storm surge.
-2. Infrastructure: The entire island city was submerged, destroying over 3,600 buildings and leading to the engineering marvel of the Galveston Seawall and grade raising.
-3. Human Impact: Between 6,000 and 8,000 lives were lost due to zero early warning systems and barrier island exposure.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: An unnamed Category 4 hurricane struck Galveston Island on September 8, 1900 with 145 mph winds and a 15-foot storm surge.\n2. Infrastructure: The entire island city was submerged, destroying over 3,600 buildings and leading to the engineering marvel of the Galveston Seawall and grade raising.\n3. Human Impact: Between 6,000 and 8,000 lives were lost due to zero early warning systems and barrier island exposure.";
         updateMetadata();
 
         const galvCoords = [[27.0, -93.0], [28.5, -94.2], [29.3, -94.8], [30.5, -95.8]];
@@ -1726,9 +1706,7 @@
 
       } else if (val === 'bastrop2011') {
         document.getElementById('input-event-title').value = "Texas 2011 Mega-Drought & Bastrop Complex Wildfire";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Severe statewide exceptional drought combined with Tropical Storm Lee's dry northerly gale-force winds sparked the Bastrop Complex Fire in Central Texas on Sept 4, 2011.
-2. Infrastructure: Over 1,600 homes and 32,000 acres of the Lost Pines ecosystem were incinerated as power line sparks ignited parched timber.
-3. Vulnerability: Rapid wildland-urban interface (WUI) development without defensible buffer zones led to catastrophic residential loss.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Severe statewide exceptional drought combined with Tropical Storm Lee's dry northerly gale-force winds sparked the Bastrop Complex Fire in Central Texas on Sept 4, 2011.\n2. Infrastructure: Over 1,600 homes and 32,000 acres of the Lost Pines ecosystem were incinerated as power line sparks ignited parched timber.\n3. Vulnerability: Rapid wildland-urban interface (WUI) development without defensible buffer zones led to catastrophic residential loss.";
         updateMetadata();
 
         addCustomMarker(L.latLng(30.1100, -97.3100), '🔥', '#f97316', 'Bastrop Lost Pines Fire Origin');
@@ -1737,9 +1715,7 @@
 
       } else if (val === 'halloween2015') {
         document.getElementById('input-event-title').value = "Halloween Floods (2015) - Central Texas Flash Flooding";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Tropical moisture from Hurricane Patricia converged with a cold front along the Balcones Escarpment, dumping up to 18 inches of rain in Onion Creek / Austin in under 6 hours.
-2. Infrastructure: Low-water crossings, bridges, and Onion Creek wastewater facilities flooded.
-3. Vulnerability: Repetitive flood-loss neighborhoods along Onion Creek required municipal home buyouts.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: Tropical moisture from Hurricane Patricia converged with a cold front along the Balcones Escarpment, dumping up to 18 inches of rain in Onion Creek / Austin in under 6 hours.\n2. Infrastructure: Low-water crossings, bridges, and Onion Creek wastewater facilities flooded.\n3. Vulnerability: Repetitive flood-loss neighborhoods along Onion Creek required municipal home buyouts.";
         updateMetadata();
 
         addCustomMarker(L.latLng(30.1700, -97.7500), '💧', '#0284c7', 'Onion Creek 41ft Crest Record');
@@ -1748,9 +1724,7 @@
 
       } else if (val === 'lubbock1970') {
         document.getElementById('input-event-title').value = "1970 Lubbock F5 Tornado Swath - High Plains Urban Disaster";
-        document.getElementById('synthesis-text').value = "1. Spatial Pathway: On May 11, 1970, an F5 tornado formed directly over Downtown Lubbock, carving an 8.5-mile path of total destruction.
-2. Infrastructure: High-rise commercial buildings, city communications towers, and municipal utilities sustained over $500 million in damage, prompting pioneering structural wind engineering research at Texas Tech.
-3. Vulnerability: Over 26 lives were lost and 1,500 injured due to sudden nighttime impact.";
+        document.getElementById('synthesis-text').value = "1. Spatial Pathway: On May 11, 1970, an F5 tornado formed directly over Downtown Lubbock, carving an 8.5-mile path of total destruction.\n2. Infrastructure: High-rise commercial buildings, city communications towers, and municipal utilities sustained over $500 million in damage, prompting pioneering structural wind engineering research at Texas Tech.\n3. Vulnerability: Over 26 lives were lost and 1,500 injured due to sudden nighttime impact.";
         updateMetadata();
 
         const lubbockPath = [[33.53, -101.89], [33.58, -101.85], [33.63, -101.80]];
@@ -2089,9 +2063,9 @@
       }, 3500);
     }
 
-    // Initialize with Harvey Preset
+    // Initialize blank - students choose their own event
     window.addEventListener('DOMContentLoaded', () => {
-      loadPreset('harvey');
+      updateAnnotationList();
     });
   </script>
 </body>
