@@ -16,9 +16,11 @@ Access the live tool directly on GitHub Pages:
 
 ## 🗺️ Key Features
 
-* **Texas-Centered Multi-Layer Basemap:**
-  * CartoDB Dark & CartoDB Positron (Light)
-  * ESRI World Imagery (High-Resolution Satellite)
+* **Texas-Centered Multi-Layer Basemap (100% Free, Zero API Key Required):**
+  * ESRI Dark Gray Canvas (High-contrast cartographic base + reference labels)
+  * ESRI World Imagery (High-Resolution Satellite + Boundaries & Places)
+  * ESRI World Topographic Map
+  * ESRI Light Gray Canvas
   * OpenStreetMap
   * Texas Urban Triangle and regional anchor cities (Houston, Dallas-Fort Worth, San Antonio, Austin, Corpus Christi, El Paso, Beaumont, Brownsville, Lubbock).
 
